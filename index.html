@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Canteen Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: calm SaaS console. Top bar, a step guide, then phone + kitchen board side by side. */
+:root{
+  --ink:#16261f; --muted:#64766d; --deep:#12372a; --green:#2fa866; --mint:#cdebd9;
+  --wash:#f2f8f4; --paper:#ffffff; --amber:#f2a93b; --blue:#3b82f6; --red:#e5484d; --redwash:#fdecec;
+  --line:#dbe9e0;
+  --font:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.4}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.top{background:var(--deep);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.brand{font-weight:800;font-size:18px;display:flex;align-items:center;gap:10px}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--green);display:inline-block}
+.brand small{font-weight:500;color:var(--mint);font-size:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab,.lang button{background:transparent;color:var(--mint);border:1px solid #2c5b49;border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px}
+.tab[aria-pressed=true],.lang button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.lang{display:flex;gap:4px}
+.lang button{padding:7px 10px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.guide{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:16px}
+.guide div{display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.guide b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--mint);color:var(--deep);display:grid;place-items:center;font-size:12px}
+.guide .on b{background:var(--green);color:#fff}
+.layout{display:grid;gap:20px;align-items:start}
+.layout.split{grid-template-columns:minmax(0,370px) minmax(0,1fr)}
+@media (max-width:900px){.layout.split{grid-template-columns:1fr}}
+.centered{display:flex;justify-content:center}
+/* phone */
+.phone{width:350px;max-width:100%;height:700px;background:var(--deep);border-radius:38px;padding:10px;box-shadow:0 14px 34px rgba(18,55,42,.25)}
+.screen{background:var(--paper);height:100%;border-radius:29px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.s-head{padding:22px 18px 10px}
+.s-head h2{margin:0;font-size:19px;color:var(--deep)}
+.s-head p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.s-body{flex:1;overflow-y:auto;padding:4px 14px 14px;display:flex;flex-direction:column;gap:9px}
+.s-foot{padding:10px 14px 16px}
+.dish{display:flex;gap:10px;align-items:center;background:var(--wash);border:1px solid var(--line);border-radius:14px;padding:9px}
+.tile{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px}
+.dish .info{flex:1;min-width:0}
+.dish .nm{font-weight:800;font-size:14px;color:var(--deep)}
+.dish .al{font-size:11px;color:var(--muted)}
+.dish .pr{font-weight:800;color:var(--green);font-size:14px}
+.stock{font-size:11px;font-weight:700;color:#b9770e}
+.stock.out{color:var(--red)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:28px;height:28px;border-radius:50%;border:0;background:var(--green);color:#fff;font-weight:800;font-size:16px;line-height:1}
+.qty button.minus{background:var(--mint);color:var(--deep)}
+.qty button:disabled{background:#d6e0da;color:#9aa9a1;cursor:not-allowed}
+.qty span{min-width:14px;text-align:center;font-weight:800}
+.btn{width:100%;border:0;border-radius:999px;padding:13px;font-weight:800;font-size:15px;background:var(--deep);color:#fff}
+.btn.green{background:var(--green)}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn.ghost{background:var(--mint);color:var(--deep)}
+.btn.sm{width:auto;padding:7px 14px;font-size:12px}
+.line{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.line small{display:block;color:var(--muted);font-size:11px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--mint);color:var(--deep);border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px}
+.chip[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.label{font-size:12px;font-weight:800;color:var(--deep);margin:6px 0 2px}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;background:var(--mint);color:var(--deep)}
+.pill.green{background:var(--green);color:#fff}
+.pill.amber{background:var(--amber);color:#3d2a05}
+.pill.blue{background:var(--blue);color:#fff}
+.pill.gray{background:#7c8c84;color:#fff}
+.pill.red{background:var(--red);color:#fff}
+.pass{align-items:center;text-align:center;gap:6px}
+.qrbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 4px 12px rgba(0,0,0,.08);width:190px}
+.qrbox svg{display:block;width:100%;height:auto}
+.pin{font-size:30px;font-weight:800;letter-spacing:.12em;color:var(--deep)}
+/* panels */
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(18,55,42,.05)}
+.panel h3{margin:0 0 10px;font-size:16px;color:var(--deep);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stack{display:grid;gap:16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.col h4{margin:0 0 8px;font-size:12px}
+.card{background:var(--wash);border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:8px;font-size:12px}
+.card b{color:var(--deep);font-size:13px}
+.card .meta{color:var(--muted)}
+.card .row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:6px}
+.empty{color:var(--muted);font-size:12px;padding:6px 2px}
+.verify{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:700px){.verify{grid-template-columns:1fr}}
+.pinrow{display:flex;gap:8px;margin:6px 0 10px}
+.pinrow input{flex:1;min-width:0;font:inherit;font-size:20px;font-weight:800;letter-spacing:.2em;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--wash);color:var(--deep)}
+.result{border-radius:12px;padding:12px;border:1.5px solid var(--line);background:var(--wash);font-size:13px}
+.result.ok{border-color:var(--green)}
+.result.warn{border-color:var(--red);background:var(--redwash)}
+.result.wait{border-color:var(--amber)}
+.result h5{margin:0 0 6px;font-size:15px;color:var(--deep)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi small{color:var(--muted);font-weight:700}
+.kpi div{font-size:28px;font-weight:800;color:var(--deep)}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
+@media (max-width:800px){.two{grid-template-columns:1fr}}
+.bar{height:9px;border-radius:5px;background:var(--mint);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--green)}
+.bar i.low{background:var(--amber)}
+.bar i.zero{background:var(--red)}
+.trow{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:460px}
+th{text-align:left;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line)}
+.note{color:var(--muted);font-size:12px;margin:14px 0 0;text-align:center}
+.reset{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:12px}
+.kiosk{background:var(--ink);border-radius:24px;padding:14px;box-shadow:0 14px 34px rgba(18,55,42,.25);max-width:620px;margin:0 auto;width:100%}
+.kscreen{background:var(--paper);border-radius:14px;padding:18px}
+.kscreen h2{margin:0 0 12px;font-size:20px;color:var(--deep);text-align:center}
+.kgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:560px){.kgrid{grid-template-columns:1fr}}
+.scanzone{background:var(--wash);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.scanner{width:100%;max-width:210px;background:#2b3a33;border-radius:12px;padding:12px 12px 8px}
+.scanwin{height:96px;border-radius:8px;background:#0f1a15;position:relative;overflow:hidden;border:2px solid #3f5a4d}
+.scanwin i{position:absolute;left:8%;right:8%;top:48%;height:2px;background:var(--red);box-shadow:0 0 8px var(--red)}
+.scanner small{display:block;color:#a8c4b6;font-size:10px;margin-top:6px;letter-spacing:.08em;text-transform:uppercase}
+.slots{display:flex;gap:6px;justify-content:center;margin-bottom:10px}
+.slots span{width:34px;height:44px;border:1.5px solid var(--line);border-radius:9px;display:grid;place-items:center;font-size:22px;font-weight:800;color:var(--deep);background:var(--wash)}
+.slots span.on{border-color:var(--green)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keys button{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--wash);font-size:20px;font-weight:800;color:var(--deep)}
+.keys button.fn{font-size:13px;background:var(--mint)}
+.keys button:active{background:var(--mint)}
+.kres{margin-top:14px;border-radius:14px;padding:14px;text-align:center;border:1.5px solid var(--line)}
+.kres.ok{border-color:var(--green);background:#eaf7ef}
+.kres.warn{border-color:var(--red);background:var(--redwash)}
+.kres.wait{border-color:var(--amber);background:#fff7e8}
+.kres h5{margin:6px 0 2px;font-size:18px;color:var(--deep)}
+@media (prefers-reduced-motion:no-preference){.card,.dish{transition:transform .15s}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i><span>Smart Canteen <small id="demoTag"></small></span></div>
+  <nav class="tabs" id="tabs" aria-label="View"></nav>
+  <div class="lang" id="lang" aria-label="Language"></div>
+</header>
+<main class="wrap">
+  <section class="guide" id="guide" aria-label="Demo steps"></section>
+  <div id="app"></div>
+  <p class="note"><span id="footNote"></span> <button class="reset" data-act="reset" id="resetBtn"></button></p>
+</main>
+
+<script>
+const TXT = {
+  lt: {
+    demo:"demonstracija", split:"Kartu", student:"Mokinys", kitchen:"Virtuvė", station:"Stotelė", admin:"Administratorius",
+    g1:"Mokinys užsako ir sumoka", g2:"Virtuvė gauna užsakymą ir ruošia", g3:"Mokinys stotelėje nuskenuoja QR arba įveda PIN ir atsiima", g4:"Administratorius mato pardavimus",
+    hi:"Labas, Emma", school:"Vilniaus gimnazija · 7B", menuT:"Šiandienos meniu", left:"liko", soldOut:"Išparduota",
+    viewCart:"Krepšelis", items:"vnt.", yourOrder:"Jūsų užsakymas", collectAt:"Atsiėmimo laikas", total:"Iš viso", pay:"Mokėti", processing:"Apmokama…",
+    back:"Atgal", testNote:"Bandomasis mokėjimas, realūs pinigai nenaudojami.", emptyCart:"Krepšelis tuščias",
+    orderNo:"Užsakymas", orPin:"arba įveskite PIN kodą atsiėmimo stotelėje", newOrder:"Naujas užsakymas", demoCode:"Demonstracinis kodas",
+    st_confirmed:"Apmokėta", st_preparing:"Ruošiama", st_ready:"Paruošta atsiėmimui", st_collected:"Atsiimta",
+    kitchenT:"Valgyklos užsakymai", live:"Gyvai", colNew:"Nauji", colPrep:"Ruošiami", colReady:"Paruošti", colDone:"Atsiimti",
+    start:"Pradėti", markReady:"Paruošta", none:"Nėra užsakymų", paid:"Apmokėta",
+    verifyT:"Patikrinti užsakymą", enterPin:"Įveskite 6 skaitmenų PIN kodą arba nuskenuokite QR", find:"Ieškoti", scan:"Imituoti QR skenavimą",
+    valid:"Tinkamas · apmokėtas", confirm:"Patvirtinti išdavimą", already:"Jau atsiimta", usedAt:"Šis kodas panaudotas",
+    doNot:"Pakartotinai neišduoti.", notReady:"Dar neparuošta", notReadyTxt:"Užsakymas apmokėtas, bet dar ruošiamas.", notFound:"Kodas nerastas", notFoundTxt:"Patikrinkite PIN kodą ir bandykite dar kartą.",
+    handed:"Išduota.", pickup:"Atsiėmimas",
+    revenue:"Pajamos šiandien", orders:"Užsakymai", avg:"Vid. užsakymas", soldoutN:"Išparduoti patiekalai",
+    perDay:"Užsakymai per dieną", today:"Šiandien", top:"Populiariausi patiekalai", stockT:"Atsargos", recent:"Naujausi užsakymai",
+    thOrder:"Užsakymas", thWho:"Mokinys", thSlot:"Laikas", thStatus:"Būsena", thTotal:"Suma", sold:"parduota",
+    foot:"Prototipas su demonstraciniais duomenimis. Mokėjimai ir mokinių vardai netikri.", reset:"Pradėti iš naujo",
+    gluten:"Glitimas", milk:"Pienas", egg:"Kiaušiniai", noAl:"Be alergenų",
+    sim:"Imituojamas QR skenavimas", stTitle:"Atsiimkite savo užsakymą", stScan:"Laikykite QR kodą prie skaitytuvo", stOr:"arba įveskite PIN kodą", clear:"Valyti", back2:"Ištrinti",
+    stOk:"Užsakymas išduotas", stEnjoy:"Skanaus!", stUsed:"Kodas jau panaudotas", stUsedTxt:"Šis užsakymas atsiimtas", stHelp:"Kreipkitės į valgyklos darbuotoją.", stNotReadyTxt:"Užsakymas apmokėtas, bet dar ruošiamas. Bandykite vėliau.", scanner:"Skaitytuvas"
+  },
+  en: {
+    demo:"demo", split:"Side by side", student:"Student", kitchen:"Kitchen", station:"Station", admin:"Admin",
+    g1:"Student orders and pays", g2:"Kitchen receives and prepares", g3:"Student scans the QR or enters the PIN at the station and collects", g4:"Admin sees the sales",
+    hi:"Hi, Emma", school:"Vilnius Gymnasium · 7B", menuT:"Today's menu", left:"left", soldOut:"Sold out",
+    viewCart:"View cart", items:"items", yourOrder:"Your order", collectAt:"Collection time", total:"Total", pay:"Pay", processing:"Processing…",
+    back:"Back", testNote:"Test payment. No real money is used.", emptyCart:"Your cart is empty",
+    orderNo:"Order", orPin:"or enter your PIN at the pickup station", newOrder:"New order", demoCode:"Demo code",
+    st_confirmed:"Paid", st_preparing:"Preparing", st_ready:"Ready for collection", st_collected:"Collected",
+    kitchenT:"Cafeteria orders", live:"Live", colNew:"New", colPrep:"Preparing", colReady:"Ready", colDone:"Collected",
+    start:"Start", markReady:"Mark ready", none:"No orders", paid:"Paid",
+    verifyT:"Verify order", enterPin:"Enter the 6-digit PIN or scan the QR code", find:"Find", scan:"Simulate QR scan",
+    valid:"Valid · Paid", confirm:"Confirm handover", already:"Already collected", usedAt:"This code was used at",
+    doNot:"Do not hand over again.", notReady:"Not ready yet", notReadyTxt:"The order is paid but still being prepared.", notFound:"Code not recognised", notFoundTxt:"Check the PIN and try again.",
+    handed:"Handed over.", pickup:"Pickup",
+    revenue:"Revenue today", orders:"Orders", avg:"Average order", soldoutN:"Sold-out items",
+    perDay:"Orders per day", today:"Today", top:"Top meals", stockT:"Stock", recent:"Recent orders",
+    thOrder:"Order", thWho:"Student", thSlot:"Slot", thStatus:"Status", thTotal:"Total", sold:"sold",
+    foot:"Prototype with demo data. Payments and student names are not real.", reset:"Reset demo",
+    gluten:"Gluten", milk:"Milk", egg:"Egg", noAl:"No allergens",
+    sim:"Simulated QR scan", stTitle:"Collect your order", stScan:"Hold your QR code to the scanner", stOr:"or enter your PIN", clear:"Clear", back2:"Delete",
+    stOk:"Order released", stEnjoy:"Enjoy your meal!", stUsed:"Code already used", stUsedTxt:"This order was collected at", stHelp:"Please ask a cafeteria worker for help.", stNotReadyTxt:"The order is paid but still being prepared. Try again shortly.", scanner:"Scanner"
+  }
+};
+
+const MENU0 = [
+  {id:"cep", name:{lt:"Cepelinai", en:"Cepelinai"}, price:320, al:["egg","milk"], stock:80, sold:52, bg:"#fdebc8", fg:"#a8650a"},
+  {id:"wrap", name:{lt:"Vištienos suktinukas", en:"Chicken wrap"}, price:290, al:["gluten","milk"], stock:70, sold:41, bg:"#fadcd2", fg:"#b2452a"},
+  {id:"curd", name:{lt:"Varškės apkepas", en:"Curd bake"}, price:190, al:["milk","egg"], stock:60, sold:33, bg:"#fff3b8", fg:"#8c6f06"},
+  {id:"beet", name:{lt:"Šaltibarščiai", en:"Cold beet soup"}, price:240, al:["milk","egg"], stock:50, sold:27, bg:"#f6d4db", fg:"#a63350"},
+  {id:"comp", name:{lt:"Kompotas", en:"Compote"}, price:80, al:[], stock:120, sold:64, bg:"#e3dcf7", fg:"#5b45a8"},
+  {id:"app", name:{lt:"Obuolys", en:"Apple"}, price:60, al:[], stock:40, sold:37, bg:"#d9f0df", fg:"#277a46"}
+];
+const SLOTS = ["10:20","12:05","13:00"];
+const BASE_ORDERS = 118;
+const PREV_DAYS = [["24 Nov",131],["25 Nov",142],["26 Nov",128],["27 Nov",150]];
+
+function seedOrders(){
+  const mk=(no,who,items,slot,status,pin)=>({id:"A-"+no,who,items,slot,status,pin,token:"seed-"+no,created:Date.now()-1e6,collectedAt:null});
+  return [
+    mk(1039,"Mantas V. · 10C",[["curd",1]],"10:20","ready","318204"),
+    mk(1040,"Gabija T. · 8B",[["cep",1],["comp",1]],"10:20","preparing","775913"),
+    mk(1041,"Lukas M. · 9B",[["cep",2]],"12:05","confirmed","402687"),
+    mk(1042,"Aistė R. · 7A",[["wrap",1],["comp",1]],"12:05","confirmed","159342")
+  ];
+}
+
+let S;
+function fresh(){
+  return {lang:(S&&S.lang)||"lt", view:"split", menu:JSON.parse(JSON.stringify(MENU0)), cart:{}, orders:seedOrders(),
+    slot:"12:05", step:"menu", mine:null, paying:false, nextNo:1043, pinInput:"", result:null};
+}
+S = fresh();
+
+const t = k => TXT[S.lang][k];
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money = c => { const n=(c/100).toFixed(2); return S.lang==="lt" ? n.replace(".",",")+" €" : "€"+n; };
+const clock = ts => new Date(ts).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+const item = id => S.menu.find(m=>m.id===id);
+const left = m => m.stock - m.sold;
+const orderTotal = o => o.items.reduce((s,[id,q])=>s+item(id).price*q,0);
+const cartCount = () => Object.values(S.cart).reduce((a,b)=>a+b,0);
+const cartTotal = () => Object.entries(S.cart).reduce((s,[id,q])=>s+item(id).price*q,0);
+const myOrder = () => S.orders.find(o=>o.id===S.mine);
+const itemsText = o => o.items.map(([id,q])=>(q>1?q+"× ":"")+item(id).name[S.lang]).join(", ");
+const stLabel = s => t("st_"+s);
+const stClass = s => ({confirmed:"blue",preparing:"amber",ready:"green",collected:"gray"}[s]);
+
+function qrSvg(seed){
+  let h=2166136261; for(const ch of seed){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}
+  let a=h>>>0;
+  const r=()=>{a=(a+0x6D2B79F5)>>>0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296;};
+  const N=25; let p="";
+  const inFinder=(x,y)=>(x<8&&y<8)||(x>=N-8&&y<8)||(x<8&&y>=N-8);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){ if(inFinder(x,y))continue; if(r()<.5)p+=`M${x} ${y}h1v1h-1z`; }
+  let f="";
+  [[0,0],[N-7,0],[0,N-7]].forEach(([ox,oy])=>{
+    f+=`M${ox} ${oy}h7v7h-7zM${ox+1} ${oy+1}v5h5v-5z`;
+    p+=`M${ox+2} ${oy+2}h3v3h-3z`;
+  });
+  return `<svg viewBox="-1 -1 ${N+2} ${N+2}" role="img" aria-label="${esc(t("demoCode"))}" shape-rendering="crispEdges"><path d="${f}" fill="#12372a" fill-rule="evenodd"/><path d="${p}" fill="#12372a"/></svg>`;
+}
+
+/* ---------- student phone ---------- */
+function phone(){
+  let inner="";
+  if(S.step==="menu"){
+    const rows=S.menu.map(m=>{
+      const l=left(m), out=l<=0, q=S.cart[m.id]||0;
+      const al=m.al.length?m.al.map(a=>t(a)).join(" · "):t("noAl");
+      const stock = out?`<div class="stock out">${t("soldOut")}</div>`:(l<=5?`<div class="stock">${l} ${t("left")}</div>`:"");
+      return `<div class="dish"><div class="tile" style="background:${m.bg};color:${m.fg}">${esc(m.name[S.lang][0])}</div>
+        <div class="info"><div class="nm">${esc(m.name[S.lang])}</div><div class="al">${al}</div><div class="pr num">${money(m.price)}</div>${stock}</div>
+        <div class="qty"><button class="minus" data-act="sub" data-id="${m.id}" aria-label="−" ${q?"":"disabled"}>−</button><span class="num">${q}</span><button data-act="add" data-id="${m.id}" aria-label="+" ${out||q>=l?"disabled":""}>+</button></div></div>`;
+    }).join("");
+    inner=`<div class="s-head"><h2>${t("hi")}</h2><p>${t("school")}</p></div>
+      <div class="s-body"><div class="label">${t("menuT")}</div>${rows}</div>
+      <div class="s-foot">${cartCount()?`<button class="btn" data-act="cart">${t("viewCart")} · ${cartCount()} ${t("items")} · ${money(cartTotal())}</button>`:""}</div>`;
+  } else if(S.step==="cart"){
+    const lines=Object.entries(S.cart).filter(([,q])=>q>0).map(([id,q])=>`<div class="line"><div><b>${esc(item(id).name[S.lang])}</b><small>${q} ${t("items")}</small></div><b class="num">${money(item(id).price*q)}</b></div>`).join("");
+    inner=`<div class="s-head"><h2>${t("yourOrder")}</h2></div>
+      <div class="s-body">${lines||`<div class="empty">${t("emptyCart")}</div>`}
+        <div class="label">${t("collectAt")}</div>
+        <div class="chips">${SLOTS.map(s=>`<button class="chip num" data-act="slot" data-slot="${s}" aria-pressed="${S.slot===s}">${s}</button>`).join("")}</div>
+        <div class="line" style="margin-top:6px"><b>${t("total")}</b><b class="num" style="font-size:18px">${money(cartTotal())}</b></div>
+        <div class="al" style="font-size:11px;color:var(--muted)">${t("testNote")}</div></div>
+      <div class="s-foot" style="display:grid;gap:8px"><button class="btn green" data-act="pay" ${S.paying||!cartCount()?"disabled":""}>${S.paying?t("processing"):t("pay")+" "+money(cartTotal())}</button>
+      <button class="btn ghost" data-act="menu" ${S.paying?"disabled":""}>${t("back")}</button></div>`;
+  } else {
+    const o=myOrder();
+    inner=`<div class="s-body pass" style="padding-top:22px"><span class="pill ${stClass(o.status)}">${stLabel(o.status)}</span>
+      <h2 style="margin:6px 0 0;font-size:20px;color:var(--deep)">${t("orderNo")} #${o.id}</h2>
+      <div style="color:var(--muted);font-size:12px">${t("pickup")} ${o.slot}</div>
+      <div class="qrbox" style="margin-top:8px">${qrSvg(o.token)}</div>
+      <div style="font-size:11px;color:var(--muted)">${t("orPin")}</div>
+      <div class="pin num">${o.pin.slice(0,3)} ${o.pin.slice(3)}</div>
+      <div style="font-size:12px">${esc(itemsText(o))}</div></div>
+      <div class="s-foot"><button class="btn ghost" data-act="newOrder">${t("newOrder")}</button></div>`;
+  }
+  return `<div class="phone"><div class="screen">${inner}</div></div>`;
+}
+
+/* ---------- cafeteria ---------- */
+function kitchen(){
+  const cols=[["confirmed","colNew","blue"],["preparing","colPrep","amber"],["ready","colReady","green"],["collected","colDone","gray"]];
+  const board=cols.map(([st,key,cls])=>{
+    let list=S.orders.filter(o=>o.status===st);
+    if(st==="collected") list=list.slice(-3);
+    const cards=list.map(o=>{
+      const btn = st==="confirmed"?`<button class="btn sm green" data-act="adv" data-id="${o.id}">${t("start")} →</button>`
+        : st==="preparing"?`<button class="btn sm green" data-act="adv" data-id="${o.id}">${t("markReady")} →</button>`:"";
+      return `<div class="card"><b class="num">#${o.id}</b> <span class="meta num">· ${o.slot}</span><div>${esc(o.who)}</div><div class="meta">${esc(itemsText(o))}</div>
+        <div class="row"><span class="pill">${t("paid")}</span>${btn}</div></div>`;
+    }).join("");
+    return `<div class="col"><h4><span class="pill ${cls}">${t(key)} · ${S.orders.filter(o=>o.status===st).length}</span></h4>${cards||`<div class="empty">${t("none")}</div>`}</div>`;
+  }).join("");
+
+  return `<div class="stack">
+    <section class="panel"><h3>${t("kitchenT")} <span class="pill green">● ${t("live")}</span></h3><div class="cols">${board}</div></section></div>`;
+}
+
+
+
+/* ---------- self-service pickup station ---------- */
+function station(){
+  const r=S.result; let res="";
+  const check='<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#2fa866"/><path d="M12 23l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if(r){
+    const o=r.id?S.orders.find(x=>x.id===r.id):null;
+    if(r.kind==="done") res=`<div class="kres ok">${check}<h5>${t("stOk")} · #${o.id}</h5><div>${esc(itemsText(o))}</div><div style="margin-top:6px;font-weight:800;color:var(--green)">${t("stEnjoy")}</div></div>`;
+    else if(r.kind==="used") res=`<div class="kres warn"><span class="pill red">${t("stUsed")}</span><h5>${t("stUsedTxt")} ${clock(o.collectedAt)}</h5><div>${t("stHelp")}</div></div>`;
+    else if(r.kind==="wait") res=`<div class="kres wait"><span class="pill amber">${t("notReady")}</span><h5>#${o.id}</h5><div>${t("stNotReadyTxt")}</div></div>`;
+    else res=`<div class="kres warn"><span class="pill red">${t("notFound")}</span><div style="margin-top:6px">${t("notFoundTxt")}</div></div>`;
+  }
+  const pin=S.pinInput;
+  const slots=[0,1,2,3,4,5].map(i=>`<span class="num ${i===pin.length?"on":""}">${pin[i]||""}</span>`).join("");
+  const keys=[1,2,3,4,5,6,7,8,9].map(k=>`<button data-act="key" data-k="${k}">${k}</button>`).join("")
+    +`<button class="fn" data-act="clear">${t("clear")}</button><button data-act="key" data-k="0">0</button><button class="fn" data-act="bksp">${t("back2")}</button>`;
+  return `<div class="kiosk"><div class="kscreen"><h2>${t("stTitle")}</h2>
+    <div class="kgrid">
+      <div class="scanzone"><div class="scanner"><div class="scanwin"><i></i></div><small>${t("scanner")}</small></div>
+        <div style="font-weight:800;color:var(--deep);font-size:14px">${t("stScan")}</div>
+        <button class="btn sm ghost" data-act="scan">${t("scan")}</button></div>
+      <div><div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:8px">${t("stOr")}</div><div class="slots">${slots}</div><div class="keys">${keys}</div></div>
+    </div>${res}</div></div>`;
+}
+
+/* ---------- admin ---------- */
+function admin(){
+  const revenue=S.menu.reduce((s,m)=>s+m.sold*m.price,0);
+  const orders=BASE_ORDERS+S.orders.filter(o=>!o.token.startsWith("seed-")).length+S.orders.filter(o=>o.token.startsWith("seed-")).length*0;
+  const soldOutN=S.menu.filter(m=>left(m)<=0).length;
+  const days=PREV_DAYS.concat([[t("today"),orders]]);
+  const max=Math.max(...days.map(d=>d[1]))*1.15;
+  const bars=days.map((d,i)=>{const w=44,gap=22,x=14+i*(w+gap),h=Math.round(d[1]/max*150),y=170-h;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${i===days.length-1?"#2fa866":"#cdebd9"}"/><text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="12" font-weight="800" fill="#16261f">${d[1]}</text><text x="${x+w/2}" y="190" text-anchor="middle" font-size="11" fill="#64766d">${esc(d[0])}</text>`;}).join("");
+  const topList=[...S.menu].sort((a,b)=>b.sold-a.sold);
+  const topMax=topList[0].sold;
+  const top=topList.slice(0,5).map(m=>`<div style="margin-bottom:10px"><div class="trow"><span>${esc(m.name[S.lang])}</span><span class="num">${m.sold}</span></div><div class="bar"><i style="width:${Math.round(m.sold/topMax*100)}%"></i></div></div>`).join("");
+  const stock=S.menu.map(m=>{const l=left(m),pct=Math.round(l/m.stock*100);
+    return `<div style="margin-bottom:10px"><div class="trow"><span>${esc(m.name[S.lang])}</span><span class="num">${l<=0?t("soldOut"):l+" "+t("left")}</span></div><div class="bar"><i class="${l<=0?"zero":pct<15?"low":""}" style="width:${Math.max(pct,l<=0?100:2)}%"></i></div></div>`;}).join("");
+  const recent=[...S.orders].reverse().slice(0,6).map(o=>`<tr><td class="num"><b>#${o.id}</b></td><td>${esc(o.who)}</td><td class="num">${o.slot}</td><td><span class="pill ${stClass(o.status)}">${stLabel(o.status)}</span></td><td class="num">${money(orderTotal(o))}</td></tr>`).join("");
+  return `<div class="stack">
+    <div class="tiles">
+      <div class="kpi"><small>${t("revenue")}</small><div class="num">${money(revenue)}</div></div>
+      <div class="kpi"><small>${t("orders")}</small><div class="num">${orders}</div></div>
+      <div class="kpi"><small>${t("avg")}</small><div class="num">${money(Math.round(revenue/orders))}</div></div>
+      <div class="kpi"><small>${t("soldoutN")}</small><div class="num">${soldOutN}</div></div></div>
+    <div class="two">
+      <section class="panel"><h3>${t("perDay")}</h3><svg viewBox="0 0 360 198" style="width:100%;height:auto" role="img" aria-label="${esc(t("perDay"))}"><line x1="0" y1="170" x2="360" y2="170" stroke="#dbe9e0"/>${bars}</svg></section>
+      <section class="panel"><h3>${t("top")}</h3>${top}</section></div>
+    <div class="two">
+      <section class="panel"><h3>${t("recent")}</h3><div class="tablewrap"><table><thead><tr><th>${t("thOrder")}</th><th>${t("thWho")}</th><th>${t("thSlot")}</th><th>${t("thStatus")}</th><th>${t("thTotal")}</th></tr></thead><tbody>${recent}</tbody></table></div></section>
+      <section class="panel"><h3>${t("stockT")}</h3>${stock}</section></div></div>`;
+}
+
+/* ---------- shell ---------- */
+function activeStep(){
+  if(S.view==="admin") return 4;
+  if(S.step==="pass"){ const o=myOrder(); if(o.status==="ready") return 3; if(o.status==="collected") return 4; return 2; }
+  return 1;
+}
+function render(){
+  document.documentElement.lang=S.lang;
+  document.getElementById("demoTag").textContent=t("demo");
+  document.getElementById("tabs").innerHTML=["split","student","kitchen","station","admin"].map(v=>`<button class="tab" data-act="view" data-v="${v}" aria-pressed="${S.view===v}">${t(v)}</button>`).join("");
+  document.getElementById("lang").innerHTML=["lt","en"].map(l=>`<button data-act="lang" data-l="${l}" aria-pressed="${S.lang===l}">${l.toUpperCase()}</button>`).join("");
+  const as=activeStep();
+  document.getElementById("guide").innerHTML=[1,2,3,4].map(n=>`<div class="${n===as?"on":""}"><b>${n}</b><span>${t("g"+n)}</span></div>`).join("");
+  document.getElementById("footNote").textContent=t("foot");
+  document.getElementById("resetBtn").textContent=t("reset");
+  const app=document.getElementById("app");
+  if(S.view==="split") app.innerHTML=`<div class="layout split"><div class="centered">${phone()}</div><div class="stack">${kitchen()}${station()}</div></div>`;
+  else if(S.view==="student") app.innerHTML=`<div class="centered">${phone()}</div>`;
+  else if(S.view==="kitchen") app.innerHTML=kitchen();
+  else if(S.view==="station") app.innerHTML=station();
+  else app.innerHTML=admin();
+}
+
+function pinFor(){ let p; do{ p=String(Math.floor(100000+Math.random()*900000)); }while(S.orders.some(o=>o.pin===p)); return p; }
+function tokenFor(){ return "t"+Math.random().toString(36).slice(2)+Date.now().toString(36); }
+
+function submitCode(code){
+  const o=S.orders.find(x=>x.pin===code||x.token===code);
+  if(!o) return {kind:"none"};
+  if(o.status==="collected") return {kind:"used",id:o.id};
+  if(o.status==="ready"){ o.status="collected"; o.collectedAt=Date.now(); return {kind:"done",id:o.id}; }
+  return {kind:"wait",id:o.id};
+}
+function digit(d){
+  if(S.result){ S.result=null; S.pinInput=""; }
+  if(S.pinInput.length>=6) return;
+  S.pinInput+=d;
+  if(S.pinInput.length===6){ S.result=submitCode(S.pinInput); S.pinInput=""; }
+}
+document.addEventListener("keydown",e=>{
+  if(S.view!=="station"&&S.view!=="split") return;
+  if(/^[0-9]$/.test(e.key)){ digit(e.key); render(); }
+  else if(e.key==="Backspace"){ S.pinInput=S.pinInput.slice(0,-1); render(); }
+});
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]"); if(!el) return;
+  const act=el.dataset.act, id=el.dataset.id;
+  if(act==="lang") S.lang=el.dataset.l;
+  else if(act==="view") S.view=el.dataset.v;
+  else if(act==="add"){ const m=item(id); if((S.cart[id]||0)<left(m)) S.cart[id]=(S.cart[id]||0)+1; }
+  else if(act==="sub"){ S.cart[id]=Math.max(0,(S.cart[id]||0)-1); }
+  else if(act==="cart"){ S.step="cart"; }
+  else if(act==="menu"){ S.step="menu"; }
+  else if(act==="slot"){ S.slot=el.dataset.slot; }
+  else if(act==="pay"){
+    if(S.paying||!cartCount()) return;
+    S.paying=true; render();
+    setTimeout(()=>{
+      const items=Object.entries(S.cart).filter(([,q])=>q>0);
+      items.forEach(([i,q])=>{ item(i).sold+=q; });
+      const o={id:"A-"+S.nextNo++,who:"Emma K. · 7B",items,slot:S.slot,status:"confirmed",pin:pinFor(),token:tokenFor(),created:Date.now(),collectedAt:null};
+      S.orders.push(o); S.mine=o.id; S.cart={}; S.paying=false; S.step="pass"; render();
+    },1100);
+    return;
+  }
+  else if(act==="newOrder"){ S.step="menu"; }
+  else if(act==="adv"){ const o=S.orders.find(x=>x.id===id); o.status=o.status==="confirmed"?"preparing":"ready"; }
+  else if(act==="key"){ digit(el.dataset.k); }
+  else if(act==="clear"){ S.pinInput=""; S.result=null; }
+  else if(act==="bksp"){ S.pinInput=S.pinInput.slice(0,-1); S.result=null; }
+  else if(act==="scan"){
+    const o=myOrder()||S.orders.find(x=>x.status==="ready")||S.orders[0];
+    S.pinInput=""; S.result=submitCode(o.token);
+  }
+  else if(act==="reset"){ S=fresh(); }
+  render();
+});
+render();
+</script>
+</body>
+</html>
