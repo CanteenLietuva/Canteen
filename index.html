@@ -89,7 +89,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 .card{background:var(--wash);border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:8px;font-size:12px}
 .card b{color:var(--deep);font-size:13px}
 .card .meta{color:var(--muted)}
-.card .row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:6px}
+.card .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:8px;gap:6px}
+.card .row .btn{flex:1 1 100%;width:100%;border-radius:10px;padding:8px 10px;white-space:normal;line-height:1.2}
+.card .row .btn.ghost{background:var(--mint)}
 .empty{color:var(--muted);font-size:12px;padding:6px 2px}
 .verify{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 @media (max-width:700px){.verify{grid-template-columns:1fr}}
@@ -139,6 +141,13 @@ td{padding:7px 8px;border-bottom:1px solid var(--line)}
 .kres.warn{border-color:var(--red);background:var(--redwash)}
 .kres.wait{border-color:var(--amber);background:#fff7e8}
 .kres h5{margin:6px 0 2px;font-size:18px;color:var(--deep)}
+.sub{font-size:12px;color:var(--muted);margin:-4px 0 10px}
+.prepslot{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}
+.prepslot>b{flex:none;width:46px;color:var(--deep)}
+.prepchips{display:flex;flex-wrap:wrap;gap:6px}
+.prepchip{background:var(--mint);color:var(--deep);border-radius:999px;padding:4px 10px;font-size:12px}
+.card.hot{border-color:var(--amber);background:#fff7e8}
+.hint{margin-top:8px;font-size:12px;color:var(--ink);background:var(--wash);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 @media (prefers-reduced-motion:no-preference){.card,.dish{transition:transform .15s}}
 </style>
 </head>
@@ -158,67 +167,104 @@ td{padding:7px 8px;border-bottom:1px solid var(--line)}
 const TXT = {
   lt: {
     demo:"demonstracija", split:"Kartu", student:"Mokinys", kitchen:"Virtuvė", station:"Stotelė", admin:"Administratorius",
-    g1:"Mokinys užsako ir sumoka", g2:"Virtuvė gauna užsakymą ir ruošia", g3:"Mokinys stotelėje nuskenuoja QR arba įveda PIN ir atsiima", g4:"Administratorius mato pardavimus",
+    g1:"Mokinys užsako ir sumoka", g2:"Virtuvė paruošia maistą iš anksto", g3:"Mokinys stotelėje nuskenuoja QR arba įveda PIN", g4:"Virtuvė deda maistą į padėklą, mokinys jį pasiima", g5:"Administratorius mato pardavimus",
     hi:"Labas, Emma", school:"Vilniaus gimnazija · 7B", menuT:"Šiandienos meniu", left:"liko", soldOut:"Išparduota",
     viewCart:"Krepšelis", items:"vnt.", yourOrder:"Jūsų užsakymas", collectAt:"Atsiėmimo laikas", total:"Iš viso", pay:"Mokėti", processing:"Apmokama…",
     back:"Atgal", testNote:"Bandomasis mokėjimas, realūs pinigai nenaudojami.", emptyCart:"Krepšelis tuščias",
     orderNo:"Užsakymas", orPin:"arba įveskite PIN kodą atsiėmimo stotelėje", newOrder:"Naujas užsakymas", demoCode:"Demonstracinis kodas",
-    st_confirmed:"Apmokėta", st_preparing:"Ruošiama", st_ready:"Paruošta atsiėmimui", st_collected:"Atsiimta",
-    kitchenT:"Valgyklos užsakymai", live:"Gyvai", colNew:"Nauji", colPrep:"Ruošiami", colReady:"Paruošti", colDone:"Atsiimti",
-    start:"Pradėti", markReady:"Paruošta", none:"Nėra užsakymų", paid:"Apmokėta",
-    verifyT:"Patikrinti užsakymą", enterPin:"Įveskite 6 skaitmenų PIN kodą arba nuskenuokite QR", find:"Ieškoti", scan:"Imituoti QR skenavimą",
-    valid:"Tinkamas · apmokėtas", confirm:"Patvirtinti išdavimą", already:"Jau atsiimta", usedAt:"Šis kodas panaudotas",
-    doNot:"Pakartotinai neišduoti.", notReady:"Dar neparuošta", notReadyTxt:"Užsakymas apmokėtas, bet dar ruošiamas.", notFound:"Kodas nerastas", notFoundTxt:"Patikrinkite PIN kodą ir bandykite dar kartą.",
-    handed:"Išduota.", pickup:"Atsiėmimas",
-    revenue:"Pajamos šiandien", orders:"Užsakymai", avg:"Vid. užsakymas", soldoutN:"Išparduoti patiekalai",
+    st_confirmed:"Apmokėta", st_plating:"Dedama į padėklą", st_ready:"Padėklas paruoštas", st_collected:"Atsiimta",
+    hint_confirmed:"Maistas paruoštas iš anksto. Nuskenuokite kodą stotelėje, ir jis bus dedamas į padėklą.",
+    hint_plating:"Maistas dedamas į padėklą. Palaukite prie stotelės.",
+    hint_ready:"Padėklas paruoštas. Pasiimkite jį iš išdavimo langelio.", hint_collected:"Skanaus!",
+    kitchenT:"Virtuvės užsakymai", live:"Gyvai", colNew:"Laukia atsiėmimo", colPlate:"Dėti į padėklą", colReady:"Padėklas paruoštas", colDone:"Atsiimta",
+    trayReady:"Padėklas paruoštas", markDone:"Pažymėti atsiimtu", waitScan:"Laukia nuskenavimo", scannedAt:"Nuskenuota",
+    none:"Nėra užsakymų", paid:"Apmokėta",
+    prepT:"Paruošti iš anksto", prepSub:"Maistas ruošiamas iš anksto pagal užsakymus. Į padėklą jis dedamas tik nuskenavus QR kodą.", prepNone:"Nėra laukiančių užsakymų",
+    stTitle:"Atsiimkite savo užsakymą", stScan:"Laikykite QR kodą prie skaitytuvo", stOr:"arba įveskite PIN kodą", clear:"Valyti", back2:"Ištrinti", scan:"Imituoti QR skenavimą", scanner:"Skaitytuvas",
+    stPlating:"Ruošiame jūsų padėklą", stPlatingTxt:"Maistas jau paruoštas ir dedamas į padėklą. Palaukite maždaug minutę.",
+    stReady:"Jūsų padėklas paruoštas", stReadyTxt:"Pasiimkite jį iš išdavimo langelio.", took:"Pasiėmiau padėklą (demo)", stEnjoy:"Skanaus!", stDone:"Užsakymas atsiimtas",
+    stUsed:"Kodas jau panaudotas", stUsedTxt:"Šis užsakymas atsiimtas", stHelp:"Kreipkitės į valgyklos darbuotoją.",
+    notFound:"Kodas nerastas", notFoundTxt:"Patikrinkite PIN kodą ir bandykite dar kartą.",
+    pickup:"Atsiėmimas", revenue:"Pajamos šiandien", orders:"Užsakymai", avg:"Vid. užsakymas", soldoutN:"Išparduoti patiekalai",
     perDay:"Užsakymai per dieną", today:"Šiandien", top:"Populiariausi patiekalai", stockT:"Atsargos", recent:"Naujausi užsakymai",
-    thOrder:"Užsakymas", thWho:"Mokinys", thSlot:"Laikas", thStatus:"Būsena", thTotal:"Suma", sold:"parduota",
+    thOrder:"Užsakymas", thWho:"Mokinys", thSlot:"Laikas", thStatus:"Būsena", thTotal:"Suma",
     foot:"Prototipas su demonstraciniais duomenimis. Mokėjimai ir mokinių vardai netikri.", reset:"Pradėti iš naujo",
-    gluten:"Glitimas", milk:"Pienas", egg:"Kiaušiniai", noAl:"Be alergenų",
-    sim:"Imituojamas QR skenavimas", stTitle:"Atsiimkite savo užsakymą", stScan:"Laikykite QR kodą prie skaitytuvo", stOr:"arba įveskite PIN kodą", clear:"Valyti", back2:"Ištrinti",
-    stOk:"Užsakymas išduotas", stEnjoy:"Skanaus!", stUsed:"Kodas jau panaudotas", stUsedTxt:"Šis užsakymas atsiimtas", stHelp:"Kreipkitės į valgyklos darbuotoją.", stNotReadyTxt:"Užsakymas apmokėtas, bet dar ruošiamas. Bandykite vėliau.", scanner:"Skaitytuvas"
+    gluten:"Glitimas", milk:"Pienas", egg:"Kiaušiniai", noAl:"Be alergenų"
   },
   en: {
     demo:"demo", split:"Side by side", student:"Student", kitchen:"Kitchen", station:"Station", admin:"Admin",
-    g1:"Student orders and pays", g2:"Kitchen receives and prepares", g3:"Student scans the QR or enters the PIN at the station and collects", g4:"Admin sees the sales",
+    g1:"Student orders and pays", g2:"Kitchen prepares the food in advance", g3:"Student scans the QR or enters the PIN at the station", g4:"Kitchen plates the tray, student takes it", g5:"Admin sees the sales",
     hi:"Hi, Emma", school:"Vilnius Gymnasium · 7B", menuT:"Today's menu", left:"left", soldOut:"Sold out",
     viewCart:"View cart", items:"items", yourOrder:"Your order", collectAt:"Collection time", total:"Total", pay:"Pay", processing:"Processing…",
     back:"Back", testNote:"Test payment. No real money is used.", emptyCart:"Your cart is empty",
     orderNo:"Order", orPin:"or enter your PIN at the pickup station", newOrder:"New order", demoCode:"Demo code",
-    st_confirmed:"Paid", st_preparing:"Preparing", st_ready:"Ready for collection", st_collected:"Collected",
-    kitchenT:"Cafeteria orders", live:"Live", colNew:"New", colPrep:"Preparing", colReady:"Ready", colDone:"Collected",
-    start:"Start", markReady:"Mark ready", none:"No orders", paid:"Paid",
-    verifyT:"Verify order", enterPin:"Enter the 6-digit PIN or scan the QR code", find:"Find", scan:"Simulate QR scan",
-    valid:"Valid · Paid", confirm:"Confirm handover", already:"Already collected", usedAt:"This code was used at",
-    doNot:"Do not hand over again.", notReady:"Not ready yet", notReadyTxt:"The order is paid but still being prepared.", notFound:"Code not recognised", notFoundTxt:"Check the PIN and try again.",
-    handed:"Handed over.", pickup:"Pickup",
-    revenue:"Revenue today", orders:"Orders", avg:"Average order", soldoutN:"Sold-out items",
+    st_confirmed:"Paid", st_plating:"Being plated", st_ready:"Tray ready", st_collected:"Collected",
+    hint_confirmed:"Your food is prepared in advance. Scan the code at the station and it goes onto the tray.",
+    hint_plating:"Your food is being put on the tray. Please wait at the station.",
+    hint_ready:"Your tray is ready. Take it from the pickup hatch.", hint_collected:"Enjoy your meal!",
+    kitchenT:"Kitchen orders", live:"Live", colNew:"Waiting for pickup", colPlate:"Plate now", colReady:"Tray ready", colDone:"Collected",
+    trayReady:"Tray ready", markDone:"Mark as collected", waitScan:"Waiting for scan", scannedAt:"Scanned",
+    none:"No orders", paid:"Paid",
+    prepT:"Prepare in advance", prepSub:"Food is prepared ahead from the orders. It goes onto the tray only after the QR code is scanned.", prepNone:"No waiting orders",
+    stTitle:"Collect your order", stScan:"Hold your QR code to the scanner", stOr:"or enter your PIN", clear:"Clear", back2:"Delete", scan:"Simulate QR scan", scanner:"Scanner",
+    stPlating:"Preparing your tray", stPlatingTxt:"Your food is ready and is being put on the tray. Please wait about a minute.",
+    stReady:"Your tray is ready", stReadyTxt:"Take it from the pickup hatch.", took:"I took my tray (demo)", stEnjoy:"Enjoy your meal!", stDone:"Order collected",
+    stUsed:"Code already used", stUsedTxt:"This order was collected at", stHelp:"Please ask a cafeteria worker for help.",
+    notFound:"Code not recognised", notFoundTxt:"Check the PIN and try again.",
+    pickup:"Pickup", revenue:"Revenue today", orders:"Orders", avg:"Average order", soldoutN:"Sold-out items",
     perDay:"Orders per day", today:"Today", top:"Top meals", stockT:"Stock", recent:"Recent orders",
-    thOrder:"Order", thWho:"Student", thSlot:"Slot", thStatus:"Status", thTotal:"Total", sold:"sold",
+    thOrder:"Order", thWho:"Student", thSlot:"Slot", thStatus:"Status", thTotal:"Total",
     foot:"Prototype with demo data. Payments and student names are not real.", reset:"Reset demo",
-    gluten:"Gluten", milk:"Milk", egg:"Egg", noAl:"No allergens",
-    sim:"Simulated QR scan", stTitle:"Collect your order", stScan:"Hold your QR code to the scanner", stOr:"or enter your PIN", clear:"Clear", back2:"Delete",
-    stOk:"Order released", stEnjoy:"Enjoy your meal!", stUsed:"Code already used", stUsedTxt:"This order was collected at", stHelp:"Please ask a cafeteria worker for help.", stNotReadyTxt:"The order is paid but still being prepared. Try again shortly.", scanner:"Scanner"
+    gluten:"Gluten", milk:"Milk", egg:"Egg", noAl:"No allergens"
+  },
+  ua: {
+    demo:"демонстрація", split:"Разом", student:"Учень", kitchen:"Кухня", station:"Станція", admin:"Адміністратор",
+    g1:"Учень замовляє й оплачує", g2:"Кухня готує страви заздалегідь", g3:"Учень сканує QR або вводить PIN на станції", g4:"Кухня викладає страву на піднос, учень забирає", g5:"Адміністратор бачить продажі",
+    hi:"Привіт, Emma", school:"Вільнюська гімназія · 7B", menuT:"Меню на сьогодні", left:"залишилось", soldOut:"Розпродано",
+    viewCart:"Кошик", items:"шт.", yourOrder:"Ваше замовлення", collectAt:"Час отримання", total:"Разом", pay:"Сплатити", processing:"Оплата…",
+    back:"Назад", testNote:"Тестова оплата, реальні гроші не використовуються.", emptyCart:"Кошик порожній",
+    orderNo:"Замовлення", orPin:"або введіть PIN-код на станції видачі", newOrder:"Нове замовлення", demoCode:"Демонстраційний код",
+    st_confirmed:"Сплачено", st_plating:"Викладаємо на піднос", st_ready:"Піднос готовий", st_collected:"Отримано",
+    hint_confirmed:"Страву приготовлено заздалегідь. Відскануйте код на станції, і її викладуть на піднос.",
+    hint_plating:"Страву викладають на піднос. Зачекайте біля станції.",
+    hint_ready:"Піднос готовий. Заберіть його у віконці видачі.", hint_collected:"Смачного!",
+    kitchenT:"Замовлення кухні", live:"Наживо", colNew:"Чекають на отримання", colPlate:"Викласти на піднос", colReady:"Піднос готовий", colDone:"Отримано",
+    trayReady:"Піднос готовий", markDone:"Позначити як отримане", waitScan:"Чекає на сканування", scannedAt:"Відскановано",
+    none:"Немає замовлень", paid:"Сплачено",
+    prepT:"Приготувати заздалегідь", prepSub:"Страви готують наперед за замовленнями. На піднос їх викладають лише після сканування QR-коду.", prepNone:"Немає замовлень, що очікують",
+    stTitle:"Отримайте замовлення", stScan:"Піднесіть QR-код до сканера", stOr:"або введіть PIN-код", clear:"Очистити", back2:"Видалити", scan:"Імітувати сканування QR", scanner:"Сканер",
+    stPlating:"Готуємо ваш піднос", stPlatingTxt:"Страва вже приготовлена, її викладають на піднос. Зачекайте приблизно хвилину.",
+    stReady:"Ваш піднос готовий", stReadyTxt:"Заберіть його у віконці видачі.", took:"Я забрав(ла) піднос (демо)", stEnjoy:"Смачного!", stDone:"Замовлення отримано",
+    stUsed:"Код уже використано", stUsedTxt:"Це замовлення отримано о", stHelp:"Зверніться до працівника їдальні.",
+    notFound:"Код не розпізнано", notFoundTxt:"Перевірте PIN-код і спробуйте ще раз.",
+    pickup:"Отримання", revenue:"Виторг сьогодні", orders:"Замовлення", avg:"Середнє замовлення", soldoutN:"Розпродані страви",
+    perDay:"Замовлень за день", today:"Сьогодні", top:"Найпопулярніші страви", stockT:"Запаси", recent:"Останні замовлення",
+    thOrder:"Замовлення", thWho:"Учень", thSlot:"Час", thStatus:"Статус", thTotal:"Сума",
+    foot:"Прототип із демонстраційними даними. Платежі та імена учнів вигадані.", reset:"Почати спочатку",
+    gluten:"Глютен", milk:"Молоко", egg:"Яйця", noAl:"Без алергенів"
   }
 };
+const LANGS = [["lt","LT"],["en","EN"],["ua","UA"]];
+const HTML_LANG = {lt:"lt", en:"en", ua:"uk"};
 
 const MENU0 = [
-  {id:"cep", name:{lt:"Cepelinai", en:"Cepelinai"}, price:320, al:["egg","milk"], stock:80, sold:52, bg:"#fdebc8", fg:"#a8650a"},
-  {id:"wrap", name:{lt:"Vištienos suktinukas", en:"Chicken wrap"}, price:290, al:["gluten","milk"], stock:70, sold:41, bg:"#fadcd2", fg:"#b2452a"},
-  {id:"curd", name:{lt:"Varškės apkepas", en:"Curd bake"}, price:190, al:["milk","egg"], stock:60, sold:33, bg:"#fff3b8", fg:"#8c6f06"},
-  {id:"beet", name:{lt:"Šaltibarščiai", en:"Cold beet soup"}, price:240, al:["milk","egg"], stock:50, sold:27, bg:"#f6d4db", fg:"#a63350"},
-  {id:"comp", name:{lt:"Kompotas", en:"Compote"}, price:80, al:[], stock:120, sold:64, bg:"#e3dcf7", fg:"#5b45a8"},
-  {id:"app", name:{lt:"Obuolys", en:"Apple"}, price:60, al:[], stock:40, sold:37, bg:"#d9f0df", fg:"#277a46"}
+  {id:"cep", name:{lt:"Cepelinai", en:"Cepelinai", ua:"Цепеліни"}, price:320, al:["egg","milk"], stock:80, sold:52, bg:"#fdebc8", fg:"#a8650a"},
+  {id:"wrap", name:{lt:"Vištienos suktinukas", en:"Chicken wrap", ua:"Курячий ролл"}, price:290, al:["gluten","milk"], stock:70, sold:41, bg:"#fadcd2", fg:"#b2452a"},
+  {id:"curd", name:{lt:"Varškės apkepas", en:"Curd bake", ua:"Сирна запіканка"}, price:190, al:["milk","egg"], stock:60, sold:33, bg:"#fff3b8", fg:"#8c6f06"},
+  {id:"beet", name:{lt:"Šaltibarščiai", en:"Cold beet soup", ua:"Холодний буряковий суп"}, price:240, al:["milk","egg"], stock:50, sold:27, bg:"#f6d4db", fg:"#a63350"},
+  {id:"comp", name:{lt:"Kompotas", en:"Compote", ua:"Компот"}, price:80, al:[], stock:120, sold:64, bg:"#e3dcf7", fg:"#5b45a8"},
+  {id:"app", name:{lt:"Obuolys", en:"Apple", ua:"Яблуко"}, price:60, al:[], stock:40, sold:37, bg:"#d9f0df", fg:"#277a46"}
 ];
 const SLOTS = ["10:20","12:05","13:00"];
 const BASE_ORDERS = 118;
-const PREV_DAYS = [["24 Nov",131],["25 Nov",142],["26 Nov",128],["27 Nov",150]];
+const MON = {lt:"lapkr.", en:"Nov", ua:"лист."};
+const PREV_DAYS = [[24,131],[25,142],[26,128],[27,150]];
 
 function seedOrders(){
-  const mk=(no,who,items,slot,status,pin)=>({id:"A-"+no,who,items,slot,status,pin,token:"seed-"+no,created:Date.now()-1e6,collectedAt:null});
+  const mk=(no,who,items,slot,status,pin)=>({id:"A-"+no,who,items,slot,status,pin,token:"seed-"+no,created:Date.now()-1e6,scannedAt:status==="confirmed"?null:Date.now()-60000,collectedAt:null});
   return [
     mk(1039,"Mantas V. · 10C",[["curd",1]],"10:20","ready","318204"),
-    mk(1040,"Gabija T. · 8B",[["cep",1],["comp",1]],"10:20","preparing","775913"),
+    mk(1040,"Gabija T. · 8B",[["cep",1],["comp",1]],"10:20","plating","775913"),
     mk(1041,"Lukas M. · 9B",[["cep",2]],"12:05","confirmed","402687"),
     mk(1042,"Aistė R. · 7A",[["wrap",1],["comp",1]],"12:05","confirmed","159342")
   ];
@@ -233,8 +279,8 @@ S = fresh();
 
 const t = k => TXT[S.lang][k];
 const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const money = c => { const n=(c/100).toFixed(2); return S.lang==="lt" ? n.replace(".",",")+" €" : "€"+n; };
-const clock = ts => new Date(ts).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+const money = c => { const n=(c/100).toFixed(2); return S.lang==="en" ? "€"+n : n.replace(".",",")+" €"; };
+const clock = ts => new Date(ts).toLocaleTimeString("lt-LT", {hour:"2-digit",minute:"2-digit",hour12:false});
 const item = id => S.menu.find(m=>m.id===id);
 const left = m => m.stock - m.sold;
 const orderTotal = o => o.items.reduce((s,[id,q])=>s+item(id).price*q,0);
@@ -243,7 +289,7 @@ const cartTotal = () => Object.entries(S.cart).reduce((s,[id,q])=>s+item(id).pri
 const myOrder = () => S.orders.find(o=>o.id===S.mine);
 const itemsText = o => o.items.map(([id,q])=>(q>1?q+"× ":"")+item(id).name[S.lang]).join(", ");
 const stLabel = s => t("st_"+s);
-const stClass = s => ({confirmed:"blue",preparing:"amber",ready:"green",collected:"gray"}[s]);
+const stClass = s => ({confirmed:"blue",plating:"amber",ready:"green",collected:"gray"}[s]);
 
 function qrSvg(seed){
   let h=2166136261; for(const ch of seed){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}
@@ -282,7 +328,7 @@ function phone(){
         <div class="label">${t("collectAt")}</div>
         <div class="chips">${SLOTS.map(s=>`<button class="chip num" data-act="slot" data-slot="${s}" aria-pressed="${S.slot===s}">${s}</button>`).join("")}</div>
         <div class="line" style="margin-top:6px"><b>${t("total")}</b><b class="num" style="font-size:18px">${money(cartTotal())}</b></div>
-        <div class="al" style="font-size:11px;color:var(--muted)">${t("testNote")}</div></div>
+        <div style="font-size:11px;color:var(--muted)">${t("testNote")}</div></div>
       <div class="s-foot" style="display:grid;gap:8px"><button class="btn green" data-act="pay" ${S.paying||!cartCount()?"disabled":""}>${S.paying?t("processing"):t("pay")+" "+money(cartTotal())}</button>
       <button class="btn ghost" data-act="menu" ${S.paying?"disabled":""}>${t("back")}</button></div>`;
   } else {
@@ -293,43 +339,56 @@ function phone(){
       <div class="qrbox" style="margin-top:8px">${qrSvg(o.token)}</div>
       <div style="font-size:11px;color:var(--muted)">${t("orPin")}</div>
       <div class="pin num">${o.pin.slice(0,3)} ${o.pin.slice(3)}</div>
-      <div style="font-size:12px">${esc(itemsText(o))}</div></div>
+      <div style="font-size:12px">${esc(itemsText(o))}</div>
+      <div class="hint">${t("hint_"+o.status)}</div></div>
       <div class="s-foot"><button class="btn ghost" data-act="newOrder">${t("newOrder")}</button></div>`;
   }
   return `<div class="phone"><div class="screen">${inner}</div></div>`;
 }
 
-/* ---------- cafeteria ---------- */
+/* ---------- kitchen ---------- */
 function kitchen(){
-  const cols=[["confirmed","colNew","blue"],["preparing","colPrep","amber"],["ready","colReady","green"],["collected","colDone","gray"]];
+  // prepare-ahead summary: paid orders not yet scanned, grouped by slot
+  const waiting=S.orders.filter(o=>o.status==="confirmed");
+  const bySlot={};
+  waiting.forEach(o=>o.items.forEach(([id,q])=>{ (bySlot[o.slot]=bySlot[o.slot]||{})[id]=((bySlot[o.slot]||{})[id]||0)+q; }));
+  const prep=SLOTS.filter(sl=>bySlot[sl]).map(sl=>`<div class="prepslot"><b class="num">${sl}</b><div class="prepchips">${Object.entries(bySlot[sl]).map(([id,q])=>`<span class="prepchip">${esc(item(id).name[S.lang])} <b class="num">×${q}</b></span>`).join("")}</div></div>`).join("");
+
+  const cols=[["confirmed","colNew","blue"],["plating","colPlate","amber"],["ready","colReady","green"],["collected","colDone","gray"]];
   const board=cols.map(([st,key,cls])=>{
     let list=S.orders.filter(o=>o.status===st);
+    const count=list.length;
     if(st==="collected") list=list.slice(-3);
     const cards=list.map(o=>{
-      const btn = st==="confirmed"?`<button class="btn sm green" data-act="adv" data-id="${o.id}">${t("start")} →</button>`
-        : st==="preparing"?`<button class="btn sm green" data-act="adv" data-id="${o.id}">${t("markReady")} →</button>`:"";
-      return `<div class="card"><b class="num">#${o.id}</b> <span class="meta num">· ${o.slot}</span><div>${esc(o.who)}</div><div class="meta">${esc(itemsText(o))}</div>
-        <div class="row"><span class="pill">${t("paid")}</span>${btn}</div></div>`;
+      let foot="";
+      if(st==="confirmed") foot=`<span class="meta">${t("waitScan")}</span>`;
+      else if(st==="plating") foot=`<button class="btn sm green" data-act="adv" data-id="${o.id}">${t("trayReady")} →</button>`;
+      else if(st==="ready") foot=`<button class="btn sm" data-act="collect" data-id="${o.id}">${t("markDone")} →</button>`;
+      return `<div class="card${st==="plating"?" hot":""}"><b class="num">#${o.id}</b> <span class="meta num">· ${o.slot}</span><div>${esc(o.who)}</div><div class="meta">${esc(itemsText(o))}</div>
+        <div class="row"><span class="pill">${st==="plating"&&o.scannedAt?t("scannedAt")+" "+clock(o.scannedAt):t("paid")}</span>${foot}</div></div>`;
     }).join("");
-    return `<div class="col"><h4><span class="pill ${cls}">${t(key)} · ${S.orders.filter(o=>o.status===st).length}</span></h4>${cards||`<div class="empty">${t("none")}</div>`}</div>`;
+    return `<div class="col"><h4><span class="pill ${cls}">${t(key)} · ${count}</span></h4>${cards||`<div class="empty">${t("none")}</div>`}</div>`;
   }).join("");
 
   return `<div class="stack">
+    <section class="panel"><h3>${t("prepT")}</h3><div class="sub">${t("prepSub")}</div>${prep||`<div class="empty">${t("prepNone")}</div>`}</section>
     <section class="panel"><h3>${t("kitchenT")} <span class="pill green">● ${t("live")}</span></h3><div class="cols">${board}</div></section></div>`;
 }
-
-
 
 /* ---------- self-service pickup station ---------- */
 function station(){
   const r=S.result; let res="";
-  const check='<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#2fa866"/><path d="M12 23l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ic=(c,p)=>`<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="${c}"/>${p}</svg>`;
+  const check=ic("#2fa866",'<path d="M12 23l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>');
+  const clockIc=ic("#f2a93b",'<circle cx="22" cy="22" r="11" fill="none" stroke="#3d2a05" stroke-width="3"/><path d="M22 15v8l5 3" fill="none" stroke="#3d2a05" stroke-width="3" stroke-linecap="round"/>');
   if(r){
     const o=r.id?S.orders.find(x=>x.id===r.id):null;
-    if(r.kind==="done") res=`<div class="kres ok">${check}<h5>${t("stOk")} · #${o.id}</h5><div>${esc(itemsText(o))}</div><div style="margin-top:6px;font-weight:800;color:var(--green)">${t("stEnjoy")}</div></div>`;
+    if(r.kind==="none") res=`<div class="kres warn"><span class="pill red">${t("notFound")}</span><div style="margin-top:6px">${t("notFoundTxt")}</div></div>`;
     else if(r.kind==="used") res=`<div class="kres warn"><span class="pill red">${t("stUsed")}</span><h5>${t("stUsedTxt")} ${clock(o.collectedAt)}</h5><div>${t("stHelp")}</div></div>`;
-    else if(r.kind==="wait") res=`<div class="kres wait"><span class="pill amber">${t("notReady")}</span><h5>#${o.id}</h5><div>${t("stNotReadyTxt")}</div></div>`;
-    else res=`<div class="kres warn"><span class="pill red">${t("notFound")}</span><div style="margin-top:6px">${t("notFoundTxt")}</div></div>`;
+    else if(r.taken) res=`<div class="kres ok">${check}<h5>${t("stDone")} · #${o.id}</h5><div style="font-weight:800;color:var(--green)">${t("stEnjoy")}</div></div>`;
+    else if(o.status==="plating") res=`<div class="kres wait">${clockIc}<h5>${t("stPlating")} · #${o.id}</h5><div>${esc(itemsText(o))}</div><div style="margin-top:6px">${t("stPlatingTxt")}</div></div>`;
+    else if(o.status==="ready") res=`<div class="kres ok">${check}<h5>${t("stReady")} · #${o.id}</h5><div>${esc(itemsText(o))}</div><div style="margin:6px 0 10px;font-weight:700">${t("stReadyTxt")}</div><button class="btn sm" data-act="take" data-id="${o.id}">${t("took")}</button></div>`;
+    else res=`<div class="kres warn"><span class="pill red">${t("stUsed")}</span><h5>${t("stUsedTxt")} ${clock(o.collectedAt)}</h5><div>${t("stHelp")}</div></div>`;
   }
   const pin=S.pinInput;
   const slots=[0,1,2,3,4,5].map(i=>`<span class="num ${i===pin.length?"on":""}">${pin[i]||""}</span>`).join("");
@@ -347,9 +406,9 @@ function station(){
 /* ---------- admin ---------- */
 function admin(){
   const revenue=S.menu.reduce((s,m)=>s+m.sold*m.price,0);
-  const orders=BASE_ORDERS+S.orders.filter(o=>!o.token.startsWith("seed-")).length+S.orders.filter(o=>o.token.startsWith("seed-")).length*0;
+  const orders=BASE_ORDERS+S.orders.filter(o=>!o.token.startsWith("seed-")).length;
   const soldOutN=S.menu.filter(m=>left(m)<=0).length;
-  const days=PREV_DAYS.concat([[t("today"),orders]]);
+  const days=PREV_DAYS.map(d=>[d[0]+" "+MON[S.lang],d[1]]).concat([[t("today"),orders]]);
   const max=Math.max(...days.map(d=>d[1]))*1.15;
   const bars=days.map((d,i)=>{const w=44,gap=22,x=14+i*(w+gap),h=Math.round(d[1]/max*150),y=170-h;
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${i===days.length-1?"#2fa866":"#cdebd9"}"/><text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="12" font-weight="800" fill="#16261f">${d[1]}</text><text x="${x+w/2}" y="190" text-anchor="middle" font-size="11" fill="#64766d">${esc(d[0])}</text>`;}).join("");
@@ -375,17 +434,17 @@ function admin(){
 
 /* ---------- shell ---------- */
 function activeStep(){
-  if(S.view==="admin") return 4;
-  if(S.step==="pass"){ const o=myOrder(); if(o.status==="ready") return 3; if(o.status==="collected") return 4; return 2; }
+  if(S.view==="admin") return 5;
+  if(S.step==="pass"){ const o=myOrder(); if(o.status==="confirmed") return 3; if(o.status==="collected") return 5; return 4; }
   return 1;
 }
 function render(){
-  document.documentElement.lang=S.lang;
+  document.documentElement.lang=HTML_LANG[S.lang];
   document.getElementById("demoTag").textContent=t("demo");
   document.getElementById("tabs").innerHTML=["split","student","kitchen","station","admin"].map(v=>`<button class="tab" data-act="view" data-v="${v}" aria-pressed="${S.view===v}">${t(v)}</button>`).join("");
-  document.getElementById("lang").innerHTML=["lt","en"].map(l=>`<button data-act="lang" data-l="${l}" aria-pressed="${S.lang===l}">${l.toUpperCase()}</button>`).join("");
+  document.getElementById("lang").innerHTML=LANGS.map(([l,label])=>`<button data-act="lang" data-l="${l}" aria-pressed="${S.lang===l}">${label}</button>`).join("");
   const as=activeStep();
-  document.getElementById("guide").innerHTML=[1,2,3,4].map(n=>`<div class="${n===as?"on":""}"><b>${n}</b><span>${t("g"+n)}</span></div>`).join("");
+  document.getElementById("guide").innerHTML=[1,2,3,4,5].map(n=>`<div class="${n===as?"on":""}"><b>${n}</b><span>${t("g"+n)}</span></div>`).join("");
   document.getElementById("footNote").textContent=t("foot");
   document.getElementById("resetBtn").textContent=t("reset");
   const app=document.getElementById("app");
@@ -399,18 +458,19 @@ function render(){
 function pinFor(){ let p; do{ p=String(Math.floor(100000+Math.random()*900000)); }while(S.orders.some(o=>o.pin===p)); return p; }
 function tokenFor(){ return "t"+Math.random().toString(36).slice(2)+Date.now().toString(36); }
 
-function submitCode(code){
+/* Scanning only releases the plating step. The food itself was prepared in advance. */
+function scanCode(code){
   const o=S.orders.find(x=>x.pin===code||x.token===code);
   if(!o) return {kind:"none"};
   if(o.status==="collected") return {kind:"used",id:o.id};
-  if(o.status==="ready"){ o.status="collected"; o.collectedAt=Date.now(); return {kind:"done",id:o.id}; }
-  return {kind:"wait",id:o.id};
+  if(o.status==="confirmed"){ o.status="plating"; o.scannedAt=Date.now(); }
+  return {kind:"order",id:o.id};
 }
 function digit(d){
   if(S.result){ S.result=null; S.pinInput=""; }
   if(S.pinInput.length>=6) return;
   S.pinInput+=d;
-  if(S.pinInput.length===6){ S.result=submitCode(S.pinInput); S.pinInput=""; }
+  if(S.pinInput.length===6){ S.result=scanCode(S.pinInput); S.pinInput=""; }
 }
 document.addEventListener("keydown",e=>{
   if(S.view!=="station"&&S.view!=="split") return;
@@ -433,20 +493,22 @@ document.addEventListener("click",e=>{
     setTimeout(()=>{
       const items=Object.entries(S.cart).filter(([,q])=>q>0);
       items.forEach(([i,q])=>{ item(i).sold+=q; });
-      const o={id:"A-"+S.nextNo++,who:"Emma K. · 7B",items,slot:S.slot,status:"confirmed",pin:pinFor(),token:tokenFor(),created:Date.now(),collectedAt:null};
+      const o={id:"A-"+S.nextNo++,who:"Emma K. · 7B",items,slot:S.slot,status:"confirmed",pin:pinFor(),token:tokenFor(),created:Date.now(),scannedAt:null,collectedAt:null};
       S.orders.push(o); S.mine=o.id; S.cart={}; S.paying=false; S.step="pass"; render();
     },1100);
     return;
   }
   else if(act==="newOrder"){ S.step="menu"; }
-  else if(act==="adv"){ const o=S.orders.find(x=>x.id===id); o.status=o.status==="confirmed"?"preparing":"ready"; }
+  else if(act==="adv"){ const o=S.orders.find(x=>x.id===id); if(o.status==="plating") o.status="ready"; }
+  else if(act==="collect"){ const o=S.orders.find(x=>x.id===id); if(o.status==="ready"){ o.status="collected"; o.collectedAt=Date.now(); } }
   else if(act==="key"){ digit(el.dataset.k); }
   else if(act==="clear"){ S.pinInput=""; S.result=null; }
   else if(act==="bksp"){ S.pinInput=S.pinInput.slice(0,-1); S.result=null; }
   else if(act==="scan"){
-    const o=myOrder()||S.orders.find(x=>x.status==="ready")||S.orders[0];
-    S.pinInput=""; S.result=submitCode(o.token);
+    const o=myOrder()||S.orders.find(x=>x.status==="confirmed")||S.orders[0];
+    S.pinInput=""; S.result=scanCode(o.token);
   }
+  else if(act==="take"){ const o=S.orders.find(x=>x.id===id); o.status="collected"; o.collectedAt=Date.now(); S.result={kind:"order",id:o.id,taken:true}; }
   else if(act==="reset"){ S=fresh(); }
   render();
 });
