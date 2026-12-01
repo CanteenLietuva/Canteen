@@ -364,13 +364,13 @@ tr.dim td{opacity:.5}
 .limitrow.lcol{display:block}.limitrow.lcol .chips{margin-top:8px}
 .pcmsg{font-size:12px;color:#7be0a8}
 .panel .ndf{max-width:520px}
-.brandlink{color:inherit;text-decoration:none;display:block}
+.brandlink{cursor:pointer;color:inherit;text-decoration:none;display:block}
 .brandlink:focus-visible{outline:3px solid #3b82f6;outline-offset:4px;border-radius:8px}
 </style>
 </head>
 <body>
 <header class="top">
-  <a href="../" class="brandlink" aria-label="Canteen – versijos"><div class="brand" id="brand"></div></a>
+  <a href="../index.html" class="brandlink" aria-label="Canteen – versijos"><div class="brand" id="brand"></div></a>
   <nav class="tabs" id="tabs" aria-label="View"></nav>
   <div class="lang" id="lang" aria-label="Language"></div>
 </header>
@@ -379,7 +379,7 @@ tr.dim td{opacity:.5}
   <div id="app"></div>
   <div id="clockCtl" class="clock"></div>
   <p class="note"><span id="footNote"></span> <button class="reset" data-act="reset" id="resetBtn"></button></p>
-<p class="note"><a href="../" style="color:#64766d">← Versijos · Versions</a></p>
+<p class="note"><a href="../index.html" style="color:#64766d">← Versijos · Versions</a></p>
 </main>
 
 <script>
@@ -387,7 +387,7 @@ const TXT = {
   lt: {
     demo:"demonstracija", split:"Kartu", student:"Mokinys", parent:"Tėvai", kitchen:"Virtuvė", station:"Lipdukas", admin:"Administratorius",
     g1:"Tėvai papildo piniginę, mokinys užsako ir sumoka", g2:"Virtuvė paruošia maistą iš anksto", g3:"Mokinys prie lipduko nuskenuoja QR arba įveda PIN", g4:"Virtuvė deda maistą į padėklą, mokinys jį pasiima", g5:"Administratorius mato pardavimus",
-    hi:"Labas, Emma", school:"Vilniaus gimnazija · 7B", menuT:"Šiandienos meniu", left:"liko", soldOut:"Išparduota",
+    hi:"Labas, Austėja", school:"Vilniaus gimnazija · 7B", menuT:"Šiandienos meniu", left:"liko", soldOut:"Išparduota",
     viewCart:"Krepšelis", items:"vnt.", yourOrder:"Jūsų užsakymas", collectAt:"Atsiėmimo laikas", closesAt:"Priimama iki", slotClosed:"Uždaryta",
     total:"Iš viso", pay:"Mokėti iš piniginės", processing:"Apmokama…", back:"Atgal", emptyCart:"Krepšelis tuščias",
     balance:"Piniginė", errFunds:"Nepakanka lėšų piniginėje. Paprašykite tėvų ją papildyti.", errLimit:"Viršytas dienos limitas. Jį gali pakeisti tėvai.", errSlot:"Šio laiko užsakymai jau uždaryti.",
@@ -436,7 +436,7 @@ const TXT = {
   en: {
     demo:"demo", split:"Side by side", student:"Student", parent:"Parent", kitchen:"Kitchen", station:"Sticker", admin:"Admin",
     g1:"Parents top up the wallet, student orders and pays", g2:"Kitchen prepares the food in advance", g3:"Student scans the QR or enters the PIN at the sticker", g4:"Kitchen plates the tray, student takes it", g5:"Admin sees the sales",
-    hi:"Hi, Emma", school:"Vilnius Gymnasium · 7B", menuT:"Today's menu", left:"left", soldOut:"Sold out",
+    hi:"Hi, Austėja", school:"Vilnius Gymnasium · 7B", menuT:"Today's menu", left:"left", soldOut:"Sold out",
     viewCart:"View cart", items:"items", yourOrder:"Your order", collectAt:"Collection time", closesAt:"Orders until", slotClosed:"Closed",
     total:"Total", pay:"Pay from wallet", processing:"Processing…", back:"Back", emptyCart:"Your cart is empty",
     balance:"Wallet", errFunds:"Not enough money in the wallet. Ask your parent to top it up.", errLimit:"Daily limit exceeded. Parents can change it.", errSlot:"Orders for this time are closed.",
@@ -485,7 +485,7 @@ const TXT = {
   ua: {
     demo:"демонстрація", split:"Разом", student:"Учень", parent:"Батьки", kitchen:"Кухня", station:"Наліпка", admin:"Адміністратор",
     g1:"Батьки поповнюють гаманець, учень замовляє й оплачує", g2:"Кухня готує страви заздалегідь", g3:"Учень сканує QR або вводить PIN на наліпці", g4:"Кухня викладає страву на піднос, учень забирає", g5:"Адміністратор бачить продажі",
-    hi:"Привіт, Emma", school:"Вільнюська гімназія · 7B", menuT:"Меню на сьогодні", left:"залишилось", soldOut:"Розпродано",
+    hi:"Привіт, Austėja", school:"Вільнюська гімназія · 7B", menuT:"Меню на сьогодні", left:"залишилось", soldOut:"Розпродано",
     viewCart:"Кошик", items:"шт.", yourOrder:"Ваше замовлення", collectAt:"Час отримання", closesAt:"Приймається до", slotClosed:"Закрито",
     total:"Разом", pay:"Сплатити з гаманця", processing:"Оплата…", back:"Назад", emptyCart:"Кошик порожній",
     balance:"Гаманець", errFunds:"Недостатньо коштів у гаманці. Попросіть батьків поповнити його.", errLimit:"Перевищено денний ліміт. Його можуть змінити батьки.", errSlot:"Замовлення на цей час уже закриті.",
@@ -617,7 +617,7 @@ const STUDENTS = [
 
 function seedOrders(){
   const mk=(no,who,items,slot,status,age)=>({id:"A-"+no,who,items,slot,status,live:false,scannedAt:status==="confirmed"?null:Date.now()-age,collectedAt:null});
-  const hist=(no,items,date)=>({id:"A-"+no,who:"Emma K. · 7B",items,slot:"11:45",status:"collected",live:false,date,scannedAt:null,collectedAt:Date.now()-864e5});
+  const hist=(no,items,date)=>({id:"A-"+no,who:"Austėja K. · 7B",items,slot:"11:45",status:"collected",live:false,date,scannedAt:null,collectedAt:Date.now()-864e5});
   return [
     hist(1001,[["cep",1],["comp",1]],"25.11"),
     hist(1012,[["wrap",1],["app",1]],"26.11"),
@@ -801,7 +801,7 @@ function parent(){
     <div class="mut">${t("topupNote")}</div>
     <div class="limitrow lcol"><label>${t("limitT")}</label><div class="chips lim">${[500,800,1000,1500].map(v=>`<button class="chip num" data-act="setlimit" data-v="${v}" aria-pressed="${S.limit===v}">${money(v)}</button>`).join("")}</div></div>
     <div class="limitrow"><span>${t("spentToday")}</span><b class="num">${money(S.spent)}</b></div>`;
-  const mine=[...S.orders.filter(o=>o.who.startsWith("Emma")&&o.live).reverse(),...S.orders.filter(o=>o.who.startsWith("Emma")&&!o.live).reverse()];
+  const mine=[...S.orders.filter(o=>o.who.startsWith("Austėja")&&o.live).reverse(),...S.orders.filter(o=>o.who.startsWith("Austėja")&&!o.live).reverse()];
   const hist=mine.map(o=>{
     const open=S.openReceipt===o.id;
     const lines=o.items.map(([id,q,mods,ex])=>`<div class="rl"><span>${q}× ${esc(item(id).name[S.lang])}${mods&&mods.length?`<br><small class="mut">${esc(modsText(mods))}</small>`:""}</span><span class="num">${money((item(id).price+(ex||0))*q)}</span></div>`).join("");
@@ -819,7 +819,7 @@ function parent(){
     consent:`<section class="panel"><h3>${t("consentT")}</h3>${consentBody}</section>`,
     notes:`<section class="panel"><h3>${t("notesT")}</h3>${nts||`<div class="empty">${t("noNotes")}</div>`}</section>`};
   const nav=tabs.map(([k,l])=>`<button class="pn" data-act="ptab" data-tab="${k}" aria-pressed="${pt===k}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ico[k]}</svg><span>${t(l)}</span></button>`).join("");
-  return `<div class="centered"><div class="phone parentphone"><div class="screen"><div class="s-head"><div class="shrow"><div><h2>${t("parentT")}</h2><p>${t("childLbl")}: Emma K. · 7B</p></div><span class="wchip num">${money(S.wallet)}</span></div></div><div class="s-body pbody">${bodyMap[pt]}</div><nav class="pnav" aria-label="${esc(t("parentT"))}">${nav}</nav></div></div></div>`;
+  return `<div class="centered"><div class="phone parentphone"><div class="screen"><div class="s-head"><div class="shrow"><div><h2>${t("parentT")}</h2><p>${t("childLbl")}: Austėja K. · 7B</p></div><span class="wchip num">${money(S.wallet)}</span></div></div><div class="s-body pbody">${bodyMap[pt]}</div><nav class="pnav" aria-label="${esc(t("parentT"))}">${nav}</nav></div></div></div>`;
 }
 
 /* ---------- kitchen (KDS style) and station ---------- */
@@ -920,7 +920,7 @@ function adminMenu(){
     <section class="panel" style="margin-top:16px"><h3>${t("addDish")}</h3>${newDishForm(false)}</section>`;
 }
 function adminStudents(){
-  const rows=[["Emma K.","7B",S.consent,S.wallet],...STUDENTS].map(([n,c,ok,bal])=>`<tr><td><b>${n}</b></td><td>${c}</td><td><span class="pill ${ok?"green":"amber"}">${ok?t("given"):t("pending")}</span></td><td class="num">${money(bal)}</td></tr>`).join("");
+  const rows=[["Austėja K.","7B",S.consent,S.wallet],...STUDENTS].map(([n,c,ok,bal])=>`<tr><td><b>${n}</b></td><td>${c}</td><td><span class="pill ${ok?"green":"amber"}">${ok?t("given"):t("pending")}</span></td><td class="num">${money(bal)}</td></tr>`).join("");
   return `<section class="panel"><h3>${t("aStudents")} <button class="btn sm ghost" disabled>${t("importCsv")}</button></h3><div class="tablewrap"><table><thead><tr><th>${t("sName")}</th><th>${t("sClass")}</th><th>${t("sConsent")}</th><th>${t("sBalance")}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="mut">${t("importNote")}</p></section>`;
 }
 function admin(){
@@ -1043,7 +1043,7 @@ document.addEventListener("click",e=>{
     setTimeout(()=>{
       const items=S.cart.map(l=>[l.id,l.qty,l.mods,l.extra]);
       items.forEach(([i,q])=>{ const m=item(i); m.soldS[sl]=(m.soldS[sl]||0)+q; sync(m); });
-      const o={id:"A-"+S.nextNo++,who:"Emma K. · 7B",items,slot:sl,status:"confirmed",live:true,created:Date.now(),scannedAt:null,collectedAt:null};
+      const o={id:"A-"+S.nextNo++,who:"Austėja K. · 7B",items,slot:sl,status:"confirmed",live:true,created:Date.now(),scannedAt:null,collectedAt:null};
       S.orders.push(o); S.mine=o.id; S.cart=[]; S.cartSlot=null; S.paying=false; S.step="pass";
       S.wallet-=total; S.spent+=total; addLedger("order",-total,o.id); addNote("paid",{id:o.id,sum:total,slot:o.slot});
       render();
