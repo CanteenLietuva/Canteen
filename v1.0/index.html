@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canteen</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 12 124 92'%3E%3Cpath d='M10 82A50 50 0 0 1 110 82Z' fill='%232fa866'/%3E%3Ccircle cx='60' cy='24' r='8' fill='%232fa866'/%3E%3Crect x='2' y='88' width='116' height='12' rx='6' fill='%2312372a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Montserrat:wght@800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: calm SaaS console. Top bar, a step guide, then phone + kitchen board side by side. */
+:root{
+  --ink:#16261f; --muted:#64766d; --deep:#12372a; --green:#2fa866; --mint:#cdebd9;
+  --wash:#f2f8f4; --paper:#ffffff; --amber:#f2a93b; --blue:#3b82f6; --red:#e5484d; --redwash:#fdecec;
+  --line:#dbe9e0;
+  --font:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.4}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.top{background:var(--deep);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.brand{font-weight:800;font-size:18px;display:flex;align-items:center;gap:10px}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--green);display:inline-block}
+.brand small{font-weight:500;color:var(--mint);font-size:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab,.lang button{background:transparent;color:var(--mint);border:1px solid #2c5b49;border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px}
+.tab[aria-pressed=true],.lang button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.lang{display:flex;gap:4px}
+.lang button{padding:7px 10px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.guide{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:16px}
+.guide div{display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.guide b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--mint);color:var(--deep);display:grid;place-items:center;font-size:12px}
+.guide .on b{background:var(--green);color:#fff}
+.layout{display:grid;gap:20px;align-items:start}
+.layout.split{grid-template-columns:minmax(0,370px) minmax(0,1fr)}
+@media (max-width:900px){.layout.split{grid-template-columns:1fr}}
+.centered{display:flex;justify-content:center}
+/* phone */
+.phone{width:350px;max-width:100%;height:700px;background:var(--deep);border-radius:38px;padding:10px;box-shadow:0 14px 34px rgba(18,55,42,.25)}
+.screen{background:var(--paper);height:100%;border-radius:29px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.s-head{padding:22px 18px 10px}
+.s-head h2{margin:0;font-size:19px;color:var(--deep)}
+.s-head p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.s-body{flex:1;overflow-y:auto;padding:4px 14px 14px;display:flex;flex-direction:column;gap:9px}
+.s-foot{padding:10px 14px 16px}
+.dish{display:flex;gap:10px;align-items:center;background:var(--wash);border:1px solid var(--line);border-radius:14px;padding:9px}
+.tile{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px}
+.dish .info{flex:1;min-width:0}
+.dish .nm{font-weight:800;font-size:14px;color:var(--deep)}
+.dish .al{font-size:11px;color:var(--muted)}
+.dish .pr{font-weight:800;color:var(--green);font-size:14px}
+.stock{font-size:11px;font-weight:700;color:#b9770e}
+.stock.out{color:var(--red)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:28px;height:28px;border-radius:50%;border:0;background:var(--green);color:#fff;font-weight:800;font-size:16px;line-height:1}
+.qty button.minus{background:var(--mint);color:var(--deep)}
+.qty button:disabled{background:#d6e0da;color:#9aa9a1;cursor:not-allowed}
+.qty span{min-width:14px;text-align:center;font-weight:800}
+.btn{width:100%;border:0;border-radius:999px;padding:13px;font-weight:800;font-size:15px;background:var(--deep);color:#fff}
+.btn.green{background:var(--green)}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn.ghost{background:var(--mint);color:var(--deep)}
+.btn.sm{width:auto;padding:7px 14px;font-size:12px}
+.line{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.line small{display:block;color:var(--muted);font-size:11px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--mint);color:var(--deep);border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px}
+.chip[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.label{font-size:12px;font-weight:800;color:var(--deep);margin:6px 0 2px}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;background:var(--mint);color:var(--deep)}
+.pill.green{background:var(--green);color:#fff}
+.pill.amber{background:var(--amber);color:#3d2a05}
+.pill.blue{background:var(--blue);color:#fff}
+.pill.gray{background:#7c8c84;color:#fff}
+.pill.red{background:var(--red);color:#fff}
+.pass{align-items:center;text-align:center;gap:6px}
+.qrbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 4px 12px rgba(0,0,0,.08);width:190px}
+.qrbox svg{display:block;width:100%;height:auto}
+.pin{font-size:30px;font-weight:800;letter-spacing:.12em;color:var(--deep)}
+/* panels */
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(18,55,42,.05)}
+.panel h3{margin:0 0 10px;font-size:16px;color:var(--deep);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stack{display:grid;gap:16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.col h4{margin:0 0 8px;font-size:12px}
+.card{background:var(--wash);border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:8px;font-size:12px}
+.card b{color:var(--deep);font-size:13px}
+.card .meta{color:var(--muted)}
+.card .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:8px;gap:6px}
+.card .row .btn{flex:1 1 100%;width:100%;border-radius:10px;padding:8px 10px;white-space:normal;line-height:1.2}
+.card .row .btn.ghost{background:var(--mint)}
+.empty{color:var(--muted);font-size:12px;padding:6px 2px}
+.verify{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:700px){.verify{grid-template-columns:1fr}}
+.pinrow{display:flex;gap:8px;margin:6px 0 10px}
+.pinrow input{flex:1;min-width:0;font:inherit;font-size:20px;font-weight:800;letter-spacing:.2em;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--wash);color:var(--deep)}
+.result{border-radius:12px;padding:12px;border:1.5px solid var(--line);background:var(--wash);font-size:13px}
+.result.ok{border-color:var(--green)}
+.result.warn{border-color:var(--red);background:var(--redwash)}
+.result.wait{border-color:var(--amber)}
+.result h5{margin:0 0 6px;font-size:15px;color:var(--deep)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi small{color:var(--muted);font-weight:700}
+.kpi div{font-size:28px;font-weight:800;color:var(--deep)}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
+@media (max-width:800px){.two{grid-template-columns:1fr}}
+.bar{height:9px;border-radius:5px;background:var(--mint);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--green)}
+.bar i.low{background:var(--amber)}
+.bar i.zero{background:var(--red)}
+.trow{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:460px}
+th{text-align:left;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line)}
+.note{color:var(--muted);font-size:12px;margin:14px 0 0;text-align:center}
+.reset{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:12px}
+.kiosk{background:var(--ink);border-radius:24px;padding:14px;box-shadow:0 14px 34px rgba(18,55,42,.25);max-width:620px;margin:0 auto;width:100%}
+.kscreen{background:var(--paper);border-radius:14px;padding:18px}
+.kscreen h2{margin:0 0 12px;font-size:20px;color:var(--deep);text-align:center}
+.kgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:560px){.kgrid{grid-template-columns:1fr}}
+.scanzone{background:var(--wash);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.scanner{width:100%;max-width:210px;background:#2b3a33;border-radius:12px;padding:12px 12px 8px}
+.scanwin{height:96px;border-radius:8px;background:#0f1a15;position:relative;overflow:hidden;border:2px solid #3f5a4d}
+.scanwin i{position:absolute;left:8%;right:8%;top:48%;height:2px;background:var(--red);box-shadow:0 0 8px var(--red)}
+.scanner small{display:block;color:#a8c4b6;font-size:10px;margin-top:6px;letter-spacing:.08em;text-transform:uppercase}
+.slots{display:flex;gap:6px;justify-content:center;margin-bottom:10px}
+.slots span{width:34px;height:44px;border:1.5px solid var(--line);border-radius:9px;display:grid;place-items:center;font-size:22px;font-weight:800;color:var(--deep);background:var(--wash)}
+.slots span.on{border-color:var(--green)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keys button{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--wash);font-size:20px;font-weight:800;color:var(--deep)}
+.keys button.fn{font-size:13px;background:var(--mint)}
+.keys button:active{background:var(--mint)}
+.kres{margin-top:14px;border-radius:14px;padding:14px;text-align:center;border:1.5px solid var(--line)}
+.kres.ok{border-color:var(--green);background:#eaf7ef}
+.kres.warn{border-color:var(--red);background:var(--redwash)}
+.kres.wait{border-color:var(--amber);background:#fff7e8}
+.kres h5{margin:6px 0 2px;font-size:18px;color:var(--deep)}
+.sub{font-size:12px;color:var(--muted);margin:-4px 0 10px}
+.prepslot{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}
+.prepslot>b{flex:none;width:46px;color:var(--deep)}
+.prepchips{display:flex;flex-wrap:wrap;gap:6px}
+.prepchip{background:var(--mint);color:var(--deep);border-radius:999px;padding:4px 10px;font-size:12px}
+.card.hot{border-color:var(--amber);background:#fff7e8}
+.hint{margin-top:8px;font-size:12px;color:var(--ink);background:var(--wash);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+@media (prefers-reduced-motion:no-preference){.card,.dish{transition:transform .15s}}
+
+.brand{gap:10px}
+.brand svg{width:40px;height:30px;flex:none}
+.brand .bt{font-family:"Montserrat",var(--font);font-weight:800;font-size:20px;letter-spacing:.12em;text-transform:uppercase}
+.brand small{font-weight:500;color:var(--mint);font-size:12px;letter-spacing:0;text-transform:none;margin-left:2px}
+.shrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.shright{display:flex;align-items:center;gap:6px}
+.wchip{background:var(--mint);color:var(--deep);border-radius:999px;padding:5px 10px;font-weight:800;font-size:12px}
+.iconbtn{position:relative;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--wash);display:grid;place-items:center;padding:0}
+.badge{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:999px;font-size:10px;min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px}
+.note-i{background:var(--wash);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:6px}
+.note-i small{color:var(--muted)}
+.lock{width:60px;height:60px;border-radius:50%;background:var(--mint);display:grid;place-items:center;margin:0 auto}
+.err{background:var(--redwash);color:#9b1c20;border:1px solid var(--red);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;margin-top:6px}
+.chip small{display:block;font-size:9px;font-weight:500;opacity:.85}
+.chip:disabled{opacity:.5;cursor:not-allowed}
+.two2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:800px){.two2{grid-template-columns:1fr}}
+.okrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0}
+.chk input{margin-top:3px;width:16px;height:16px}
+.chk.done{color:var(--muted)}
+.chk.inline{display:inline-flex;margin:0 10px 0 0;font-size:12px}
+.tick{color:var(--green);font-weight:800}
+.panel .btn.sm{margin-top:8px}
+.mut{color:var(--muted);font-size:12px;margin:6px 0}
+.bigbal{font-size:34px;font-weight:800;color:var(--deep)}
+.topups{display:flex;gap:8px;flex-wrap:wrap}
+.limitrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;margin-top:6px}
+select,.inp{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--wash);color:var(--ink)}
+.inp{width:90px}.inp.wide{width:170px}
+.hrow{border-bottom:1px solid var(--line)}
+.hbtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;padding:9px 0;font-size:13px;text-align:left;color:var(--ink)}
+.receipt{background:var(--wash);border:1px dashed var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.rh{font-weight:800;color:var(--deep);margin-bottom:6px}
+.rl{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0}
+.rl.tot{border-top:1px solid var(--line);font-weight:800;margin-top:4px;padding-top:6px}
+.neg{color:var(--red)}.pos{color:var(--green)}
+.alert{background:#fff7e8;border:1.5px solid var(--amber);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.helpline{text-align:center;margin-top:12px}
+.atabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab2{border:1px solid var(--line);background:var(--paper);color:var(--deep);border-radius:999px;padding:7px 16px;font-weight:700;font-size:13px}
+.tab2[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+tr.dim td{opacity:.5}
+.sw{position:relative;display:inline-block;width:38px;height:22px}
+.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;background:#c3cfc8;border-radius:999px;transition:background .15s}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+span{background:var(--green)}
+.sw input:checked+span::after{transform:translateX(16px)}
+.sw input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.addrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.als{display:flex;flex-wrap:wrap}
+.clock{text-align:center;font-size:12px;color:var(--muted);margin-top:8px}
+.clock button{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:3px 8px;margin-left:4px;font-weight:700;font-size:12px}
+
+.parentphone .panel{box-shadow:none;padding:12px;border-radius:14px}
+.parentphone .panel h3{font-size:15px}
+.parentphone .btn.sm{margin-top:0}
+.pbody{gap:10px;padding-top:2px}
+.pnav{display:flex;border-top:1px solid var(--line);background:var(--paper);padding:6px 4px 10px}
+.pn{flex:1;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:700;padding:4px 2px;border-radius:10px}
+.pn[aria-pressed=true]{color:var(--green)}
+.pn span{line-height:1.1;text-align:center}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand" id="brand"></div>
+  <nav class="tabs" id="tabs" aria-label="View"></nav>
+  <div class="lang" id="lang" aria-label="Language"></div>
+</header>
+<main class="wrap">
+  <section class="guide" id="guide" aria-label="Demo steps"></section>
+  <div id="app"></div>
+  <div id="clockCtl" class="clock"></div>
+  <p class="note"><span id="footNote"></span> <button class="reset" data-act="reset" id="resetBtn"></button></p>
+<p class="note"><a href="../" style="color:#64766d">← Versijos · Versions</a></p>
+</main>
+
+<script>
+const TXT = {
+  lt: {
+    demo:"demonstracija", split:"Kartu", student:"Mokinys", parent:"Tėvai", kitchen:"Virtuvė", station:"Stotelė", admin:"Administratorius",
+    g1:"Tėvai papildo piniginę, mokinys užsako ir sumoka", g2:"Virtuvė paruošia maistą iš anksto", g3:"Mokinys stotelėje nuskenuoja QR arba įveda PIN", g4:"Virtuvė deda maistą į padėklą, mokinys jį pasiima", g5:"Administratorius mato pardavimus",
+    hi:"Labas, Emma", school:"Vilniaus gimnazija · 7B", menuT:"Šiandienos meniu", left:"liko", soldOut:"Išparduota",
+    viewCart:"Krepšelis", items:"vnt.", yourOrder:"Jūsų užsakymas", collectAt:"Atsiėmimo laikas", closesAt:"Priimama iki", slotClosed:"Uždaryta",
+    total:"Iš viso", pay:"Mokėti iš piniginės", processing:"Apmokama…", back:"Atgal", emptyCart:"Krepšelis tuščias",
+    balance:"Piniginė", errFunds:"Nepakanka lėšų piniginėje. Paprašykite tėvų ją papildyti.", errLimit:"Viršytas dienos limitas. Jį gali pakeisti tėvai.", errSlot:"Šio laiko užsakymai jau uždaryti.",
+    lockedT:"Reikia tėvų sutikimo", lockedTxt:"Prieš užsakydami, tėvas ar globėjas turi suteikti sutikimą tėvų skiltyje.",
+    orderNo:"Užsakymas", orPin:"arba įveskite PIN kodą atsiėmimo stotelėje", newOrder:"Naujas užsakymas", demoCode:"Demonstracinis kodas",
+    cancelOrder:"Atšaukti užsakymą", cancelHint:"Atšaukti galima, kol užsakymas nenuskenuotas stotelėje. Pinigai grįžta į piniginę.",
+    st_confirmed:"Apmokėta", st_plating:"Dedama į padėklą", st_ready:"Padėklas paruoštas", st_collected:"Atsiimta", st_cancelled:"Atšaukta", st_uncollected:"Neatsiimta",
+    hint_confirmed:"Maistas paruoštas iš anksto. Nuskenuokite kodą stotelėje, ir jis bus dedamas į padėklą.",
+    hint_plating:"Maistas dedamas į padėklą. Palaukite prie stotelės.", hint_ready:"Padėklas paruoštas. Pasiimkite jį iš išdavimo langelio.",
+    hint_collected:"Skanaus!", hint_cancelled:"Užsakymas atšauktas, pinigai grąžinti į piniginę.", hint_uncollected:"Užsakymas neatsiimtas. Suma grąžinta į piniginę kaip kreditas.",
+    notesT:"Pranešimai", noNotes:"Pranešimų nėra",
+    n_paid:"Užsakymas #{id} apmokėtas ({sum}). Atsiėmimas {slot}.", n_plating:"Užsakymas #{id} dedamas į padėklą.",
+    n_ready:"Užsakymas #{id}: padėklas paruoštas. Pasiimkite jį iš išdavimo langelio.", n_done:"Užsakymas #{id} atsiimtas. Skanaus!",
+    n_cancel:"Užsakymas #{id} atšauktas. {sum} grąžinta į piniginę.", n_uncollected:"Užsakymas #{id} neatsiimtas. {sum} grąžinta į piniginę kaip kreditas.",
+    n_topup:"Piniginė papildyta {sum}.", n_consent_on:"Tėvų sutikimas suteiktas.", n_consent_off:"Tėvų sutikimas atšauktas. Užsakymai išjungti.",
+    kitchenT:"Virtuvės užsakymai", live:"Gyvai", colNew:"Laukia atsiėmimo", colPlate:"Dėti į padėklą", colReady:"Padėklas paruoštas", colDone:"Atsiimta",
+    trayReady:"Padėklas paruoštas", markDone:"Pažymėti atsiimtu", markUncollected:"Neatsiimta → kreditas", waitScan:"Laukia nuskenavimo", scannedAt:"Nuskenuota",
+    none:"Nėra užsakymų", paid:"Apmokėta",
+    prepT:"Paruošti iš anksto", prepSub:"Maistas ruošiamas iš anksto pagal užsakymus. Į padėklą jis dedamas tik nuskenavus QR kodą.", prepNone:"Nėra laukiančių užsakymų",
+    helpT:"Stotelė kviečia darbuotoją", helpTxt:"Mokiniui reikia pagalbos prie atsiėmimo stotelės.", helpDone:"Išspręsta",
+    stTitle:"Atsiimkite savo užsakymą", stScan:"Laikykite QR kodą prie skaitytuvo", stOr:"arba įveskite PIN kodą", clear:"Valyti", back2:"Ištrinti", scan:"Imituoti QR skenavimą", scanner:"Skaitytuvas",
+    stPlating:"Ruošiame jūsų padėklą", stPlatingTxt:"Maistas jau paruoštas ir dedamas į padėklą. Palaukite maždaug minutę.",
+    stReady:"Jūsų padėklas paruoštas", stReadyTxt:"Pasiimkite jį iš išdavimo langelio.", took:"Pasiėmiau padėklą (demo)", stEnjoy:"Skanaus!", stDone:"Užsakymas atsiimtas",
+    stUsed:"Kodas jau panaudotas", stUsedTxt:"Šis užsakymas atsiimtas", stHelp:"Kreipkitės į valgyklos darbuotoją.",
+    stCancelled:"Užsakymas negalioja", stCancelledTxt:"Jis atšauktas arba neatsiimtas. Kreipkitės į darbuotoją.",
+    notFound:"Kodas nerastas", notFoundTxt:"Patikrinkite PIN kodą ir bandykite dar kartą.", callHelp:"Kviesti darbuotoją", helpComing:"Darbuotojas ateina. Palaukite prie stotelės.",
+    parentT:"Tėvų skiltis", childLbl:"Mokinys", consentT:"Sutikimas", consentOn:"Sutikimas suteiktas", consentOff:"Sutikimas nesuteiktas",
+    c1:"Esu mokinio tėvas arba globėjas", c2:"Sutinku, kad būtų tvarkomi mokinio vardas, klasė ir užsakymai", c3:"Susipažinau su privatumo politika",
+    giveConsent:"Suteikti sutikimą", revoke:"Atšaukti sutikimą", consentNote:"Atšaukus sutikimą, mokinys negalės užsakyti.",
+    walletT:"Piniginė", topup:"Papildyti", topupNote:"Demonstracinis mokėjimas kortele.", limitT:"Dienos limitas", spentToday:"Šiandien išleista",
+    historyT:"Užsakymų istorija ir kvitai", receipt:"Kvitas", receiptNo:"Kvito Nr.", payMethod:"Mokėjimo būdas", walletPay:"Piniginė", dateL:"Data", noHist:"Užsakymų dar nėra",
+    ledgerT:"Piniginės judėjimas", l_topup:"Papildymas", l_order:"Užsakymas", l_refund:"Grąžinimas", l_credit:"Kreditas",
+    pickup:"Atsiėmimas", revenue:"Pajamos šiandien", orders:"Užsakymai", avg:"Vid. užsakymas", soldoutN:"Išparduoti patiekalai", uncollN:"Neatsiimti užsakymai",
+    perDay:"Užsakymai per dieną", today:"Šiandien", top:"Populiariausi patiekalai", stockT:"Atsargos", recent:"Naujausi užsakymai",
+    thOrder:"Užsakymas", thWho:"Mokinys", thSlot:"Laikas", thStatus:"Būsena", thTotal:"Suma",
+    aOverview:"Apžvalga", aMenu:"Meniu", aStudents:"Mokiniai", aRules:"Taisyklės",
+    mDish:"Patiekalas", mPrice:"Kaina (€)", mStock:"Kiekis", mSold:"Parduota", mShown:"Rodomas", addDish:"Pridėti patiekalą", dishName:"Pavadinimas", add:"Pridėti", menuMgmtNote:"Pakeitimai iškart matomi mokinio programėlėje.",
+    sName:"Mokinys", sClass:"Klasė", sConsent:"Sutikimas", sBalance:"Piniginė", given:"Suteiktas", pending:"Laukiama", importCsv:"Importuoti klasės sąrašą (CSV)", importNote:"Demonstracijoje neveikia. Tikroje sistemoje mokinių sąrašas įkeliamas iš mokyklos.",
+    cutoffT:"Užsakymų priėmimas", cutoffTxt:"Užsakymai baigiami priimti prieš pertrauką:", minutes:"min.",
+    rulesCancel:"Atšaukimas", rulesCancelTxt:"Mokinys gali atšaukti užsakymą, kol jis nenuskenuotas stotelėje. Pinigai grįžta į piniginę.",
+    rulesNoShow:"Neatsiimti užsakymai", rulesNoShowTxt:"Neatsiimtas užsakymas grąžinamas į piniginę kaip kreditas. Maistas laikomas nepanaudotu.",
+    rulesLimit:"Dienos limitas", rulesLimitTxt:"Tėvai nustato mokinio dienos išlaidų limitą savo skiltyje.",
+    demoClock:"Demonstracinis laikas", foot:"Prototipas su demonstraciniais duomenimis. Mokėjimai ir mokinių vardai netikri.", reset:"Pradėti iš naujo",
+    gluten:"Glitimas", milk:"Pienas", egg:"Kiaušiniai", noAl:"Be alergenų"
+  },
+  en: {
+    demo:"demo", split:"Side by side", student:"Student", parent:"Parent", kitchen:"Kitchen", station:"Station", admin:"Admin",
+    g1:"Parents top up the wallet, student orders and pays", g2:"Kitchen prepares the food in advance", g3:"Student scans the QR or enters the PIN at the station", g4:"Kitchen plates the tray, student takes it", g5:"Admin sees the sales",
+    hi:"Hi, Emma", school:"Vilnius Gymnasium · 7B", menuT:"Today's menu", left:"left", soldOut:"Sold out",
+    viewCart:"View cart", items:"items", yourOrder:"Your order", collectAt:"Collection time", closesAt:"Orders until", slotClosed:"Closed",
+    total:"Total", pay:"Pay from wallet", processing:"Processing…", back:"Back", emptyCart:"Your cart is empty",
+    balance:"Wallet", errFunds:"Not enough money in the wallet. Ask your parent to top it up.", errLimit:"Daily limit exceeded. Parents can change it.", errSlot:"Orders for this time are closed.",
+    lockedT:"Parent consent needed", lockedTxt:"Before ordering, a parent or guardian must give consent in the parent section.",
+    orderNo:"Order", orPin:"or enter your PIN at the pickup station", newOrder:"New order", demoCode:"Demo code",
+    cancelOrder:"Cancel order", cancelHint:"You can cancel until the order is scanned at the station. The money returns to the wallet.",
+    st_confirmed:"Paid", st_plating:"Being plated", st_ready:"Tray ready", st_collected:"Collected", st_cancelled:"Cancelled", st_uncollected:"Not collected",
+    hint_confirmed:"Your food is prepared in advance. Scan the code at the station and it goes onto the tray.",
+    hint_plating:"Your food is being put on the tray. Please wait at the station.", hint_ready:"Your tray is ready. Take it from the pickup hatch.",
+    hint_collected:"Enjoy your meal!", hint_cancelled:"The order was cancelled and the money returned to the wallet.", hint_uncollected:"The order was not collected. The amount went back to the wallet as credit.",
+    notesT:"Notifications", noNotes:"No notifications",
+    n_paid:"Order #{id} paid ({sum}). Pickup {slot}.", n_plating:"Order #{id} is being put on the tray.",
+    n_ready:"Order #{id}: tray ready. Take it from the pickup hatch.", n_done:"Order #{id} collected. Enjoy your meal!",
+    n_cancel:"Order #{id} cancelled. {sum} returned to the wallet.", n_uncollected:"Order #{id} was not collected. {sum} returned to the wallet as credit.",
+    n_topup:"Wallet topped up by {sum}.", n_consent_on:"Parent consent given.", n_consent_off:"Parent consent withdrawn. Ordering is turned off.",
+    kitchenT:"Kitchen orders", live:"Live", colNew:"Waiting for pickup", colPlate:"Plate now", colReady:"Tray ready", colDone:"Collected",
+    trayReady:"Tray ready", markDone:"Mark as collected", markUncollected:"Not collected → credit", waitScan:"Waiting for scan", scannedAt:"Scanned",
+    none:"No orders", paid:"Paid",
+    prepT:"Prepare in advance", prepSub:"Food is prepared ahead from the orders. It goes onto the tray only after the QR code is scanned.", prepNone:"No waiting orders",
+    helpT:"Station is calling a staff member", helpTxt:"A student needs help at the pickup station.", helpDone:"Resolved",
+    stTitle:"Collect your order", stScan:"Hold your QR code to the scanner", stOr:"or enter your PIN", clear:"Clear", back2:"Delete", scan:"Simulate QR scan", scanner:"Scanner",
+    stPlating:"Preparing your tray", stPlatingTxt:"Your food is ready and is being put on the tray. Please wait about a minute.",
+    stReady:"Your tray is ready", stReadyTxt:"Take it from the pickup hatch.", took:"I took my tray (demo)", stEnjoy:"Enjoy your meal!", stDone:"Order collected",
+    stUsed:"Code already used", stUsedTxt:"This order was collected at", stHelp:"Please ask a cafeteria worker for help.",
+    stCancelled:"Order not valid", stCancelledTxt:"It was cancelled or not collected. Please ask a staff member.",
+    notFound:"Code not recognised", notFoundTxt:"Check the PIN and try again.", callHelp:"Call a staff member", helpComing:"A staff member is on the way. Please wait at the station.",
+    parentT:"Parent section", childLbl:"Student", consentT:"Consent", consentOn:"Consent given", consentOff:"Consent not given",
+    c1:"I am the student's parent or guardian", c2:"I agree that the student's name, class and orders are processed", c3:"I have read the privacy policy",
+    giveConsent:"Give consent", revoke:"Withdraw consent", consentNote:"If you withdraw consent, the student cannot order.",
+    walletT:"Wallet", topup:"Top up", topupNote:"Demo card payment.", limitT:"Daily limit", spentToday:"Spent today",
+    historyT:"Order history and receipts", receipt:"Receipt", receiptNo:"Receipt no.", payMethod:"Payment method", walletPay:"Wallet", dateL:"Date", noHist:"No orders yet",
+    ledgerT:"Wallet activity", l_topup:"Top-up", l_order:"Order", l_refund:"Refund", l_credit:"Credit",
+    pickup:"Pickup", revenue:"Revenue today", orders:"Orders", avg:"Average order", soldoutN:"Sold-out items", uncollN:"Uncollected orders",
+    perDay:"Orders per day", today:"Today", top:"Top meals", stockT:"Stock", recent:"Recent orders",
+    thOrder:"Order", thWho:"Student", thSlot:"Slot", thStatus:"Status", thTotal:"Total",
+    aOverview:"Overview", aMenu:"Menu", aStudents:"Students", aRules:"Rules",
+    mDish:"Dish", mPrice:"Price (€)", mStock:"Quantity", mSold:"Sold", mShown:"Shown", addDish:"Add a dish", dishName:"Name", add:"Add", menuMgmtNote:"Changes show up in the student app straight away.",
+    sName:"Student", sClass:"Class", sConsent:"Consent", sBalance:"Wallet", given:"Given", pending:"Pending", importCsv:"Import class list (CSV)", importNote:"Not active in the demo. In the real system the student list is loaded from the school.",
+    cutoffT:"Order cut-off", cutoffTxt:"Orders stop being accepted before the break:", minutes:"min",
+    rulesCancel:"Cancellation", rulesCancelTxt:"A student can cancel until the order is scanned at the station. The money returns to the wallet.",
+    rulesNoShow:"Uncollected orders", rulesNoShowTxt:"An uncollected order goes back to the wallet as credit. The food counts as unused.",
+    rulesLimit:"Daily limit", rulesLimitTxt:"Parents set the student's daily spending limit in their section.",
+    demoClock:"Demo time", foot:"Prototype with demo data. Payments and student names are not real.", reset:"Reset demo",
+    gluten:"Gluten", milk:"Milk", egg:"Egg", noAl:"No allergens"
+  },
+  ua: {
+    demo:"демонстрація", split:"Разом", student:"Учень", parent:"Батьки", kitchen:"Кухня", station:"Станція", admin:"Адміністратор",
+    g1:"Батьки поповнюють гаманець, учень замовляє й оплачує", g2:"Кухня готує страви заздалегідь", g3:"Учень сканує QR або вводить PIN на станції", g4:"Кухня викладає страву на піднос, учень забирає", g5:"Адміністратор бачить продажі",
+    hi:"Привіт, Emma", school:"Вільнюська гімназія · 7B", menuT:"Меню на сьогодні", left:"залишилось", soldOut:"Розпродано",
+    viewCart:"Кошик", items:"шт.", yourOrder:"Ваше замовлення", collectAt:"Час отримання", closesAt:"Приймається до", slotClosed:"Закрито",
+    total:"Разом", pay:"Сплатити з гаманця", processing:"Оплата…", back:"Назад", emptyCart:"Кошик порожній",
+    balance:"Гаманець", errFunds:"Недостатньо коштів у гаманці. Попросіть батьків поповнити його.", errLimit:"Перевищено денний ліміт. Його можуть змінити батьки.", errSlot:"Замовлення на цей час уже закриті.",
+    lockedT:"Потрібна згода батьків", lockedTxt:"Перш ніж замовляти, батько чи опікун має дати згоду в розділі для батьків.",
+    orderNo:"Замовлення", orPin:"або введіть PIN-код на станції видачі", newOrder:"Нове замовлення", demoCode:"Демонстраційний код",
+    cancelOrder:"Скасувати замовлення", cancelHint:"Скасувати можна, доки замовлення не відскановано на станції. Гроші повернуться до гаманця.",
+    st_confirmed:"Сплачено", st_plating:"Викладаємо на піднос", st_ready:"Піднос готовий", st_collected:"Отримано", st_cancelled:"Скасовано", st_uncollected:"Не отримано",
+    hint_confirmed:"Страву приготовлено заздалегідь. Відскануйте код на станції, і її викладуть на піднос.",
+    hint_plating:"Страву викладають на піднос. Зачекайте біля станції.", hint_ready:"Піднос готовий. Заберіть його у віконці видачі.",
+    hint_collected:"Смачного!", hint_cancelled:"Замовлення скасовано, гроші повернуто до гаманця.", hint_uncollected:"Замовлення не отримано. Суму повернуто до гаманця як кредит.",
+    notesT:"Сповіщення", noNotes:"Сповіщень немає",
+    n_paid:"Замовлення #{id} сплачено ({sum}). Отримання {slot}.", n_plating:"Замовлення #{id} викладають на піднос.",
+    n_ready:"Замовлення #{id}: піднос готовий. Заберіть його у віконці видачі.", n_done:"Замовлення #{id} отримано. Смачного!",
+    n_cancel:"Замовлення #{id} скасовано. {sum} повернуто до гаманця.", n_uncollected:"Замовлення #{id} не отримано. {sum} повернуто до гаманця як кредит.",
+    n_topup:"Гаманець поповнено на {sum}.", n_consent_on:"Згоду батьків надано.", n_consent_off:"Згоду батьків скасовано. Замовлення вимкнено.",
+    kitchenT:"Замовлення кухні", live:"Наживо", colNew:"Чекають на отримання", colPlate:"Викласти на піднос", colReady:"Піднос готовий", colDone:"Отримано",
+    trayReady:"Піднос готовий", markDone:"Позначити як отримане", markUncollected:"Не отримано → кредит", waitScan:"Чекає на сканування", scannedAt:"Відскановано",
+    none:"Немає замовлень", paid:"Сплачено",
+    prepT:"Приготувати заздалегідь", prepSub:"Страви готують наперед за замовленнями. На піднос їх викладають лише після сканування QR-коду.", prepNone:"Немає замовлень, що очікують",
+    helpT:"Станція кличе працівника", helpTxt:"Учню потрібна допомога біля станції видачі.", helpDone:"Вирішено",
+    stTitle:"Отримайте замовлення", stScan:"Піднесіть QR-код до сканера", stOr:"або введіть PIN-код", clear:"Очистити", back2:"Видалити", scan:"Імітувати сканування QR", scanner:"Сканер",
+    stPlating:"Готуємо ваш піднос", stPlatingTxt:"Страва вже приготовлена, її викладають на піднос. Зачекайте приблизно хвилину.",
+    stReady:"Ваш піднос готовий", stReadyTxt:"Заберіть його у віконці видачі.", took:"Я забрав(ла) піднос (демо)", stEnjoy:"Смачного!", stDone:"Замовлення отримано",
+    stUsed:"Код уже використано", stUsedTxt:"Це замовлення отримано о", stHelp:"Зверніться до працівника їдальні.",
+    stCancelled:"Замовлення недійсне", stCancelledTxt:"Його скасовано або не отримано. Зверніться до працівника.",
+    notFound:"Код не розпізнано", notFoundTxt:"Перевірте PIN-код і спробуйте ще раз.", callHelp:"Покликати працівника", helpComing:"Працівник уже йде. Зачекайте біля станції.",
+    parentT:"Розділ для батьків", childLbl:"Учень", consentT:"Згода", consentOn:"Згоду надано", consentOff:"Згоду не надано",
+    c1:"Я є батьком або опікуном учня", c2:"Погоджуюсь на обробку імені, класу та замовлень учня", c3:"Ознайомився(лась) з політикою конфіденційності",
+    giveConsent:"Надати згоду", revoke:"Скасувати згоду", consentNote:"Після скасування згоди учень не зможе замовляти.",
+    walletT:"Гаманець", topup:"Поповнити", topupNote:"Демонстраційна оплата карткою.", limitT:"Денний ліміт", spentToday:"Витрачено сьогодні",
+    historyT:"Історія замовлень і чеки", receipt:"Чек", receiptNo:"Чек №", payMethod:"Спосіб оплати", walletPay:"Гаманець", dateL:"Дата", noHist:"Замовлень ще немає",
+    ledgerT:"Рух по гаманцю", l_topup:"Поповнення", l_order:"Замовлення", l_refund:"Повернення", l_credit:"Кредит",
+    pickup:"Отримання", revenue:"Виторг сьогодні", orders:"Замовлення", avg:"Середнє замовлення", soldoutN:"Розпродані страви", uncollN:"Не отримані замовлення",
+    perDay:"Замовлень за день", today:"Сьогодні", top:"Найпопулярніші страви", stockT:"Запаси", recent:"Останні замовлення",
+    thOrder:"Замовлення", thWho:"Учень", thSlot:"Час", thStatus:"Статус", thTotal:"Сума",
+    aOverview:"Огляд", aMenu:"Меню", aStudents:"Учні", aRules:"Правила",
+    mDish:"Страва", mPrice:"Ціна (€)", mStock:"Кількість", mSold:"Продано", mShown:"Показано", addDish:"Додати страву", dishName:"Назва", add:"Додати", menuMgmtNote:"Зміни одразу видно в застосунку учня.",
+    sName:"Учень", sClass:"Клас", sConsent:"Згода", sBalance:"Гаманець", given:"Надано", pending:"Очікується", importCsv:"Імпортувати список класу (CSV)", importNote:"У демонстрації не працює. У справжній системі список учнів завантажується зі школи.",
+    cutoffT:"Прийом замовлень", cutoffTxt:"Замовлення перестають приймати до перерви за:", minutes:"хв",
+    rulesCancel:"Скасування", rulesCancelTxt:"Учень може скасувати замовлення, доки його не відскановано на станції. Гроші повертаються до гаманця.",
+    rulesNoShow:"Не отримані замовлення", rulesNoShowTxt:"Неотримане замовлення повертається до гаманця як кредит. Страва вважається невикористаною.",
+    rulesLimit:"Денний ліміт", rulesLimitTxt:"Батьки встановлюють денний ліміт витрат учня у своєму розділі.",
+    demoClock:"Демонстраційний час", foot:"Прототип із демонстраційними даними. Платежі та імена учнів вигадані.", reset:"Почати спочатку",
+    gluten:"Глютен", milk:"Молоко", egg:"Яйця", noAl:"Без алергенів"
+  }
+};
+const LANGS = [["lt","LT"],["en","EN"],["ua","UA"]];
+const HTML_LANG = {lt:"lt", en:"en", ua:"uk"};
+
+const MENU0 = [
+  {id:"cep", name:{lt:"Cepelinai", en:"Cepelinai", ua:"Цепеліни"}, price:320, al:["egg","milk"], stock:80, sold:52, bg:"#fdebc8", fg:"#a8650a"},
+  {id:"wrap", name:{lt:"Vištienos suktinukas", en:"Chicken wrap", ua:"Курячий ролл"}, price:290, al:["gluten","milk"], stock:70, sold:41, bg:"#fadcd2", fg:"#b2452a"},
+  {id:"curd", name:{lt:"Varškės apkepas", en:"Curd bake", ua:"Сирна запіканка"}, price:190, al:["milk","egg"], stock:60, sold:33, bg:"#fff3b8", fg:"#8c6f06"},
+  {id:"beet", name:{lt:"Šaltibarščiai", en:"Cold beet soup", ua:"Холодний буряковий суп"}, price:240, al:["milk","egg"], stock:50, sold:27, bg:"#f6d4db", fg:"#a63350"},
+  {id:"comp", name:{lt:"Kompotas", en:"Compote", ua:"Компот"}, price:80, al:[], stock:120, sold:64, bg:"#e3dcf7", fg:"#5b45a8"},
+  {id:"app", name:{lt:"Obuolys", en:"Apple", ua:"Яблуко"}, price:60, al:[], stock:40, sold:37, bg:"#d9f0df", fg:"#277a46"}
+];
+const SLOTS = ["10:20","12:05","13:00"];
+const BASE_ORDERS = 118, BASE_UNCOLLECTED = 3;
+const MON = {lt:"lapkr.", en:"Nov", ua:"лист."};
+const PREV_DAYS = [[24,131],[25,142],[26,128],[27,150]];
+const STUDENTS = [
+  ["Jonas P.","8A",true,840],["Ugnė S.","6C",false,0],["Lukas M.","9B",true,310],["Aistė R.","7A",true,1500],["Gabija T.","8B",false,0]
+];
+
+function seedOrders(){
+  const mk=(no,who,items,slot,status,pin)=>({id:"A-"+no,who,items,slot,status,pin,token:"seed-"+no,live:false,scannedAt:status==="confirmed"?null:Date.now()-60000,collectedAt:null});
+  const hist=(no,items,date,pin)=>({id:"A-"+no,who:"Emma K. · 7B",items,slot:"12:05",status:"collected",pin,token:"hist-"+no,live:false,date,scannedAt:null,collectedAt:Date.now()-864e5});
+  return [
+    hist(1001,[["cep",1],["comp",1]],"25.11","111001"),
+    hist(1012,[["wrap",1],["app",1]],"26.11","111012"),
+    hist(1020,[["curd",1],["comp",1]],"27.11","111020"),
+    mk(1039,"Mantas V. · 10C",[["curd",1]],"10:20","ready","318204"),
+    mk(1040,"Gabija T. · 8B",[["cep",1],["comp",1]],"10:20","plating","775913"),
+    mk(1041,"Lukas M. · 9B",[["cep",2]],"12:05","confirmed","402687"),
+    mk(1042,"Aistė R. · 7A",[["wrap",1],["comp",1]],"12:05","confirmed","159342")
+  ];
+}
+
+let S;
+function fresh(){
+  return {lang:(S&&S.lang)||"lt", view:"split", adminTab:"overview", menu:JSON.parse(JSON.stringify(MENU0)), cart:{}, orders:seedOrders(),
+    slot:"12:05", step:"menu", mine:null, paying:false, nextNo:1043, pinInput:"", result:null, payErr:null,
+    wallet:1200, spent:0, limit:1000, consent:true, boxes:[false,false,false], notes:[], unread:0, ledger:[], help:false,
+    clock:540, cutoff:45, openReceipt:null, newDish:{name:"",price:"",stock:"",al:[]}};
+}
+S = fresh();
+
+const t = k => TXT[S.lang][k];
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money = c => { const n=(c/100).toFixed(2); return S.lang==="en" ? "€"+n : n.replace(".",",")+" €"; };
+const clock = ts => new Date(ts).toLocaleTimeString("lt-LT", {hour:"2-digit",minute:"2-digit",hour12:false});
+const fm = m => String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const slotMin = s => { const [h,m]=s.split(":").map(Number); return h*60+m; };
+const slotClose = s => slotMin(s)-S.cutoff;
+const slotOpen = s => S.clock<=slotClose(s);
+const item = id => S.menu.find(m=>m.id===id);
+const left = m => m.stock - m.sold;
+const orderTotal = o => o.items.reduce((s,[id,q])=>s+item(id).price*q,0);
+const cartCount = () => Object.values(S.cart).reduce((a,b)=>a+b,0);
+const cartTotal = () => Object.entries(S.cart).reduce((s,[id,q])=>s+item(id).price*q,0);
+const myOrder = () => S.orders.find(o=>o.id===S.mine);
+const today = () => S.orders.filter(o=>!o.date);
+const itemsText = o => o.items.map(([id,q])=>(q>1?q+"× ":"")+item(id).name[S.lang]).join(", ");
+const stLabel = s => t("st_"+s);
+const stClass = s => ({confirmed:"blue",plating:"amber",ready:"green",collected:"gray",cancelled:"red",uncollected:"red"}[s]);
+const noteText = n => t("n_"+n.key).replace("{id}",n.p.id||"").replace("{sum}",money(n.p.sum||0)).replace("{slot}",n.p.slot||"");
+function addNote(key,p){ S.notes.unshift({key,p:p||{},ts:Date.now()}); S.unread++; }
+function addLedger(type,amt,id){ S.ledger.unshift({ts:Date.now(),type,amt,id}); }
+
+/* ---------- brand ---------- */
+function cloche(dome,base,hl){
+  return `<svg viewBox="-2 12 124 92" aria-hidden="true"><path d="M10 82 A50 50 0 0 1 110 82 Z" fill="${dome}"/><circle cx="60" cy="24" r="8" fill="${dome}"/><rect x="2" y="88" width="116" height="12" rx="6" fill="${base}"/><path d="M26 70 A36 36 0 0 1 46 48" fill="none" stroke="${hl}" stroke-width="6" stroke-linecap="round" opacity=".7"/></svg>`;
+}
+function qrSvg(seed){
+  let h=2166136261; for(const ch of seed){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}
+  let a=h>>>0;
+  const r=()=>{a=(a+0x6D2B79F5)>>>0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296;};
+  const N=25; let p="";
+  const inFinder=(x,y)=>(x<8&&y<8)||(x>=N-8&&y<8)||(x<8&&y>=N-8);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){ if(inFinder(x,y))continue; if(r()<.5)p+=`M${x} ${y}h1v1h-1z`; }
+  let f="";
+  [[0,0],[N-7,0],[0,N-7]].forEach(([ox,oy])=>{
+    f+=`M${ox} ${oy}h7v7h-7zM${ox+1} ${oy+1}v5h5v-5z`;
+    p+=`M${ox+2} ${oy+2}h3v3h-3z`;
+  });
+  return `<svg viewBox="-1 -1 ${N+2} ${N+2}" role="img" aria-label="${esc(t("demoCode"))}" shape-rendering="crispEdges"><path d="${f}" fill="#12372a" fill-rule="evenodd"/><path d="${p}" fill="#12372a"/></svg>`;
+}
+
+/* ---------- student phone ---------- */
+function phoneHead(title,sub){
+  const bell=`<button class="iconbtn" data-act="notes" aria-label="${esc(t("notesT"))}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.5L4.5 16h15L18 12.5V9a6 6 0 0 0-6-6zm-2 15a2 2 0 0 0 4 0z" fill="#12372a"/></svg>${S.unread?`<b class="badge">${S.unread}</b>`:""}</button>`;
+  return `<div class="s-head"><div class="shrow"><div><h2>${title}</h2><p>${sub}</p></div><div class="shright"><span class="wchip num">${money(S.wallet)}</span>${bell}</div></div></div>`;
+}
+function phone(){
+  let inner="";
+  if(S.step==="notes"){
+    const rows=S.notes.map(n=>`<div class="note-i"><div>${esc(noteText(n))}</div><small class="num">${clock(n.ts)}</small></div>`).join("");
+    inner=`<div class="s-head"><h2>${t("notesT")}</h2></div><div class="s-body">${rows||`<div class="empty">${t("noNotes")}</div>`}</div>
+      <div class="s-foot"><button class="btn ghost" data-act="menu">${t("back")}</button></div>`;
+  } else if(S.step==="menu"){
+    if(!S.consent){
+      inner=phoneHead(t("hi"),t("school"))+`<div class="s-body" style="justify-content:center;text-align:center;gap:10px"><div class="lock"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z" fill="#12372a"/></svg></div><h3 style="margin:0">${t("lockedT")}</h3><div style="font-size:13px;color:var(--muted)">${t("lockedTxt")}</div></div><div class="s-foot"></div>`;
+    } else {
+      const rows=S.menu.filter(m=>!m.hidden).map(m=>{
+        const l=left(m), out=l<=0, q=S.cart[m.id]||0;
+        const al=m.al.length?m.al.map(a=>t(a)).join(" · "):t("noAl");
+        const stock = out?`<div class="stock out">${t("soldOut")}</div>`:(l<=5?`<div class="stock">${l} ${t("left")}</div>`:"");
+        return `<div class="dish"><div class="tile" style="background:${m.bg};color:${m.fg}">${esc(m.name[S.lang][0])}</div>
+          <div class="info"><div class="nm">${esc(m.name[S.lang])}</div><div class="al">${al}</div><div class="pr num">${money(m.price)}</div>${stock}</div>
+          <div class="qty"><button class="minus" data-act="sub" data-id="${m.id}" aria-label="−" ${q?"":"disabled"}>−</button><span class="num">${q}</span><button data-act="add" data-id="${m.id}" aria-label="+" ${out||q>=l?"disabled":""}>+</button></div></div>`;
+      }).join("");
+      inner=phoneHead(t("hi"),t("school"))+`<div class="s-body"><div class="label">${t("menuT")}</div>${rows}</div>
+        <div class="s-foot">${cartCount()?`<button class="btn" data-act="cart">${t("viewCart")} · ${cartCount()} ${t("items")} · ${money(cartTotal())}</button>`:""}</div>`;
+    }
+  } else if(S.step==="cart"){
+    const lines=Object.entries(S.cart).filter(([,q])=>q>0).map(([id,q])=>`<div class="line"><div><b>${esc(item(id).name[S.lang])}</b><small>${q} ${t("items")}</small></div><b class="num">${money(item(id).price*q)}</b></div>`).join("");
+    const chips=SLOTS.map(s=>{const open=slotOpen(s);return `<button class="chip num" data-act="slot" data-slot="${s}" aria-pressed="${S.slot===s}" ${open?"":"disabled"}>${s}<small>${open?t("closesAt")+" "+fm(slotClose(s)):t("slotClosed")}</small></button>`}).join("");
+    const canPay=cartCount()&&!S.paying&&slotOpen(S.slot);
+    inner=`<div class="s-head"><h2>${t("yourOrder")}</h2></div>
+      <div class="s-body">${lines||`<div class="empty">${t("emptyCart")}</div>`}
+        <div class="label">${t("collectAt")}</div><div class="chips">${chips}</div>
+        <div class="line" style="margin-top:6px"><b>${t("total")}</b><b class="num" style="font-size:18px">${money(cartTotal())}</b></div>
+        <div class="line"><span>${t("balance")}</span><b class="num">${money(S.wallet)}</b></div>
+        ${S.payErr?`<div class="err">${t(S.payErr)}</div>`:""}</div>
+      <div class="s-foot" style="display:grid;gap:8px"><button class="btn green" data-act="pay" ${canPay?"":"disabled"}>${S.paying?t("processing"):t("pay")+" · "+money(cartTotal())}</button>
+      <button class="btn ghost" data-act="menu" ${S.paying?"disabled":""}>${t("back")}</button></div>`;
+  } else {
+    const o=myOrder();
+    const cancel=o.status==="confirmed"?`<button class="btn ghost" data-act="cancel" data-id="${o.id}" style="margin-bottom:8px">${t("cancelOrder")}</button><div style="font-size:10px;color:var(--muted);text-align:center;margin-bottom:6px">${t("cancelHint")}</div>`:"";
+    const showQr=o.status!=="cancelled"&&o.status!=="uncollected";
+    inner=`<div class="s-body pass" style="padding-top:18px"><span class="pill ${stClass(o.status)}">${stLabel(o.status)}</span>
+      <h2 style="margin:6px 0 0;font-size:20px;color:var(--deep)">${t("orderNo")} #${o.id}</h2>
+      <div style="color:var(--muted);font-size:12px">${t("pickup")} ${o.slot}</div>
+      ${showQr?`<div class="qrbox" style="margin-top:8px">${qrSvg(o.token)}</div><div style="font-size:11px;color:var(--muted)">${t("orPin")}</div><div class="pin num">${o.pin.slice(0,3)} ${o.pin.slice(3)}</div>`:""}
+      <div style="font-size:12px">${esc(itemsText(o))}</div>
+      <div class="hint">${t("hint_"+o.status)}</div></div>
+      <div class="s-foot">${cancel}<button class="btn ghost" data-act="newOrder">${t("newOrder")}</button></div>`;
+  }
+  return `<div class="phone"><div class="screen">${inner}</div></div>`;
+}
+
+/* ---------- parent ---------- */
+function parent(){
+  const boxLabels=["c1","c2","c3"];
+  const consentBody = S.consent
+    ? `<div class="okrow"><span class="pill green">${t("consentOn")}</span><small>30.11</small></div>${boxLabels.map(k=>`<div class="chk done"><span class="tick">✓</span>${t(k)}</div>`).join("")}<p class="mut">${t("consentNote")}</p><button class="btn sm ghost" data-act="revoke">${t("revoke")}</button>`
+    : `<div class="okrow"><span class="pill red">${t("consentOff")}</span></div>${boxLabels.map((k,i)=>`<label class="chk"><input type="checkbox" data-act="box" data-i="${i}" ${S.boxes[i]?"checked":""}> ${t(k)}</label>`).join("")}<button class="btn sm green" data-act="consent" ${S.boxes.every(Boolean)?"":"disabled"}>${t("giveConsent")}</button>`;
+  const wallet=`<div class="bigbal num">${money(S.wallet)}</div>
+    <div class="topups">${[500,1000,2000].map(a=>`<button class="btn sm green" data-act="topup" data-a="${a}">+ ${money(a)}</button>`).join("")}</div>
+    <div class="mut">${t("topupNote")}</div>
+    <div class="limitrow"><label for="limitSel">${t("limitT")}</label><select id="limitSel" data-act="limit">${[500,800,1000,1500].map(v=>`<option value="${v}" ${S.limit===v?"selected":""}>${money(v)}</option>`).join("")}</select></div>
+    <div class="limitrow"><span>${t("spentToday")}</span><b class="num">${money(S.spent)}</b></div>`;
+  const mine=[...S.orders.filter(o=>o.who.startsWith("Emma")&&o.live).reverse(),...S.orders.filter(o=>o.who.startsWith("Emma")&&!o.live).reverse()];
+  const hist=mine.map(o=>{
+    const open=S.openReceipt===o.id;
+    const lines=o.items.map(([id,q])=>`<div class="rl"><span>${q}× ${esc(item(id).name[S.lang])}</span><span class="num">${money(item(id).price*q)}</span></div>`).join("");
+    return `<div class="hrow"><button class="hbtn" data-act="receipt" data-id="${o.id}" aria-expanded="${open}"><span class="num"><b>#${o.id}</b> · ${o.date||t("today")}</span><span><span class="pill ${stClass(o.status)}">${stLabel(o.status)}</span> <b class="num">${money(orderTotal(o))}</b></span></button>
+      ${open?`<div class="receipt"><div class="rh">${t("receipt")}</div><div class="rl"><span>${t("receiptNo")}</span><span class="num">K-${o.id.slice(2)}</span></div><div class="rl"><span>${t("dateL")}</span><span class="num">${o.date||t("today")} · ${o.slot}</span></div>${lines}<div class="rl tot"><span>${t("total")}</span><span class="num">${money(orderTotal(o))}</span></div><div class="rl"><span>${t("payMethod")}</span><span>${t("walletPay")}</span></div><div class="rl"><span>${t("school")}</span><span>Canteen</span></div></div>`:""}</div>`;
+  }).join("");
+  const led=S.ledger.slice(0,6).map(e=>`<div class="rl"><span>${t("l_"+e.type)}${e.id?" #"+e.id:""} <small class="num">${clock(e.ts)}</small></span><b class="num ${e.amt<0?"neg":"pos"}">${e.amt<0?"−":"+"}${money(Math.abs(e.amt))}</b></div>`).join("");
+  const nts=S.notes.slice(0,5).map(n=>`<div class="note-i"><div>${esc(noteText(n))}</div><small class="num">${clock(n.ts)}</small></div>`).join("");
+  const tabs=[["wallet","walletT"],["history","historyT"],["consent","consentT"],["notes","notesT"]];
+  const ico={wallet:'<path d="M4 7a2 2 0 0 1 2-2h12v3h2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm12 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>',history:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zm3 5v2h6V8zm0 4v2h6v-2z"/>',consent:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5zm-1 14l6-6-1.4-1.4L11 13.2 8.4 10.6 7 12z"/>',notes:'<path d="M12 3a6 6 0 0 0-6 6v3.5L4.5 16h15L18 12.5V9a6 6 0 0 0-6-6zm-2 15a2 2 0 0 0 4 0z"/>'};
+  const pt=S.ptab||"wallet";
+  const bodyMap={
+    wallet:`<section class="panel"><h3>${t("walletT")}</h3>${wallet}</section>`,
+    history:`<section class="panel"><h3>${t("historyT")}</h3>${hist||`<div class="empty">${t("noHist")}</div>`}</section><section class="panel"><h3>${t("ledgerT")}</h3>${led||`<div class="empty">${t("noHist")}</div>`}</section>`,
+    consent:`<section class="panel"><h3>${t("consentT")}</h3>${consentBody}</section>`,
+    notes:`<section class="panel"><h3>${t("notesT")}</h3>${nts||`<div class="empty">${t("noNotes")}</div>`}</section>`};
+  const nav=tabs.map(([k,l])=>`<button class="pn" data-act="ptab" data-tab="${k}" aria-pressed="${pt===k}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ico[k]}</svg><span>${t(l)}</span></button>`).join("");
+  return `<div class="centered"><div class="phone parentphone"><div class="screen"><div class="s-head"><div class="shrow"><div><h2>${t("parentT")}</h2><p>${t("childLbl")}: Emma K. · 7B</p></div><span class="wchip num">${money(S.wallet)}</span></div></div><div class="s-body pbody">${bodyMap[pt]}</div><nav class="pnav" aria-label="${esc(t("parentT"))}">${nav}</nav></div></div></div>`;
+}
+
+/* ---------- kitchen ---------- */
+function kitchen(){
+  const live=today();
+  const waiting=live.filter(o=>o.status==="confirmed");
+  const bySlot={};
+  waiting.forEach(o=>o.items.forEach(([id,q])=>{ (bySlot[o.slot]=bySlot[o.slot]||{})[id]=((bySlot[o.slot]||{})[id]||0)+q; }));
+  const prep=SLOTS.filter(sl=>bySlot[sl]).map(sl=>`<div class="prepslot"><b class="num">${sl}</b><div class="prepchips">${Object.entries(bySlot[sl]).map(([id,q])=>`<span class="prepchip">${esc(item(id).name[S.lang])} <b class="num">×${q}</b></span>`).join("")}</div></div>`).join("");
+  const help=S.help?`<div class="alert"><div><b>${t("helpT")}</b><div>${t("helpTxt")}</div></div><button class="btn sm green" data-act="helpdone">${t("helpDone")}</button></div>`:"";
+  const cols=[["confirmed","colNew","blue"],["plating","colPlate","amber"],["ready","colReady","green"],["collected","colDone","gray"]];
+  const board=cols.map(([st,key,cls])=>{
+    let list=live.filter(o=>o.status===st);
+    const count=list.length;
+    if(st==="collected") list=list.slice(-3);
+    const cards=list.map(o=>{
+      let foot="";
+      if(st==="confirmed") foot=`<span class="meta">${t("waitScan")}</span><button class="btn sm ghost" data-act="uncollected" data-id="${o.id}">${t("markUncollected")}</button>`;
+      else if(st==="plating") foot=`<button class="btn sm green" data-act="adv" data-id="${o.id}">${t("trayReady")} →</button>`;
+      else if(st==="ready") foot=`<button class="btn sm" data-act="collect" data-id="${o.id}">${t("markDone")} →</button>`;
+      return `<div class="card${st==="plating"?" hot":""}"><b class="num">#${o.id}</b> <span class="meta num">· ${o.slot}</span><div>${esc(o.who)}</div><div class="meta">${esc(itemsText(o))}</div>
+        <div class="row"><span class="pill">${st==="plating"&&o.scannedAt?t("scannedAt")+" "+clock(o.scannedAt):t("paid")}</span>${foot}</div></div>`;
+    }).join("");
+    return `<div class="col"><h4><span class="pill ${cls}">${t(key)} · ${count}</span></h4>${cards||`<div class="empty">${t("none")}</div>`}</div>`;
+  }).join("");
+  return `<div class="stack">${help}
+    <section class="panel"><h3>${t("prepT")}</h3><div class="sub">${t("prepSub")}</div>${prep||`<div class="empty">${t("prepNone")}</div>`}</section>
+    <section class="panel"><h3>${t("kitchenT")} <span class="pill green">● ${t("live")}</span></h3><div class="cols">${board}</div></section></div>`;
+}
+
+/* ---------- self-service pickup station ---------- */
+function station(){
+  const r=S.result; let res="";
+  const ic=(c,p)=>`<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="${c}"/>${p}</svg>`;
+  const check=ic("#2fa866",'<path d="M12 23l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>');
+  const clockIc=ic("#f2a93b",'<circle cx="22" cy="22" r="11" fill="none" stroke="#3d2a05" stroke-width="3"/><path d="M22 15v8l5 3" fill="none" stroke="#3d2a05" stroke-width="3" stroke-linecap="round"/>');
+  if(r){
+    const o=r.id?S.orders.find(x=>x.id===r.id):null;
+    if(r.kind==="none") res=`<div class="kres warn"><span class="pill red">${t("notFound")}</span><div style="margin-top:6px">${t("notFoundTxt")}</div></div>`;
+    else if(r.kind==="used") res=`<div class="kres warn"><span class="pill red">${t("stUsed")}</span><h5>${t("stUsedTxt")} ${clock(o.collectedAt)}</h5><div>${t("stHelp")}</div></div>`;
+    else if(r.kind==="invalid") res=`<div class="kres warn"><span class="pill red">${t("stCancelled")}</span><div style="margin-top:6px">${t("stCancelledTxt")}</div></div>`;
+    else if(r.taken) res=`<div class="kres ok">${check}<h5>${t("stDone")} · #${o.id}</h5><div style="font-weight:800;color:var(--green)">${t("stEnjoy")}</div></div>`;
+    else if(o.status==="plating") res=`<div class="kres wait">${clockIc}<h5>${t("stPlating")} · #${o.id}</h5><div>${esc(itemsText(o))}</div><div style="margin-top:6px">${t("stPlatingTxt")}</div></div>`;
+    else if(o.status==="ready") res=`<div class="kres ok">${check}<h5>${t("stReady")} · #${o.id}</h5><div>${esc(itemsText(o))}</div><div style="margin:6px 0 10px;font-weight:700">${t("stReadyTxt")}</div><button class="btn sm" data-act="take" data-id="${o.id}">${t("took")}</button></div>`;
+    else res=`<div class="kres warn"><span class="pill red">${t("stUsed")}</span><h5>${t("stUsedTxt")} ${o.collectedAt?clock(o.collectedAt):""}</h5><div>${t("stHelp")}</div></div>`;
+  }
+  const pin=S.pinInput;
+  const slots=[0,1,2,3,4,5].map(i=>`<span class="num ${i===pin.length?"on":""}">${pin[i]||""}</span>`).join("");
+  const keys=[1,2,3,4,5,6,7,8,9].map(k=>`<button data-act="key" data-k="${k}">${k}</button>`).join("")
+    +`<button class="fn" data-act="clear">${t("clear")}</button><button data-act="key" data-k="0">0</button><button class="fn" data-act="bksp">${t("back2")}</button>`;
+  return `<div class="kiosk"><div class="kscreen"><h2>${t("stTitle")}</h2>
+    <div class="kgrid">
+      <div class="scanzone"><div class="scanner"><div class="scanwin"><i></i></div><small>${t("scanner")}</small></div>
+        <div style="font-weight:800;color:var(--deep);font-size:14px">${t("stScan")}</div>
+        <button class="btn sm ghost" data-act="scan">${t("scan")}</button></div>
+      <div><div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:8px">${t("stOr")}</div><div class="slots">${slots}</div><div class="keys">${keys}</div></div>
+    </div>${res}
+    <div class="helpline">${S.help?`<span class="pill amber">${t("helpComing")}</span>`:`<button class="btn sm ghost" data-act="help">${t("callHelp")}</button>`}</div></div></div>`;
+}
+
+/* ---------- admin ---------- */
+function adminTabs(){
+  return `<div class="atabs">${[["overview","aOverview"],["menu","aMenu"],["students","aStudents"],["rules","aRules"]].map(([k,l])=>`<button class="tab2" data-act="atab" data-tab="${k}" aria-pressed="${S.adminTab===k}">${t(l)}</button>`).join("")}</div>`;
+}
+function adminOverview(){
+  const revenue=S.menu.reduce((s,m)=>s+m.sold*m.price,0);
+  const liveN=S.orders.filter(o=>o.live&&o.status!=="cancelled").length;
+  const orders=BASE_ORDERS+liveN;
+  const unc=BASE_UNCOLLECTED+S.orders.filter(o=>o.status==="uncollected").length;
+  const soldOutN=S.menu.filter(m=>left(m)<=0).length;
+  const days=PREV_DAYS.map(d=>[d[0]+" "+MON[S.lang],d[1]]).concat([[t("today"),orders]]);
+  const max=Math.max(...days.map(d=>d[1]))*1.15;
+  const bars=days.map((d,i)=>{const w=44,gap=22,x=14+i*(w+gap),h=Math.round(d[1]/max*150),y=170-h;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${i===days.length-1?"#2fa866":"#cdebd9"}"/><text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="12" font-weight="800" fill="#16261f">${d[1]}</text><text x="${x+w/2}" y="190" text-anchor="middle" font-size="11" fill="#64766d">${esc(d[0])}</text>`;}).join("");
+  const topList=[...S.menu].sort((a,b)=>b.sold-a.sold);
+  const topMax=Math.max(1,topList[0].sold);
+  const top=topList.slice(0,5).map(m=>`<div style="margin-bottom:10px"><div class="trow"><span>${esc(m.name[S.lang])}</span><span class="num">${m.sold}</span></div><div class="bar"><i style="width:${Math.round(m.sold/topMax*100)}%"></i></div></div>`).join("");
+  const stock=S.menu.map(m=>{const l=left(m),pct=Math.round(l/m.stock*100);
+    return `<div style="margin-bottom:10px"><div class="trow"><span>${esc(m.name[S.lang])}${m.hidden?" ·":""}</span><span class="num">${l<=0?t("soldOut"):l+" "+t("left")}</span></div><div class="bar"><i class="${l<=0?"zero":pct<15?"low":""}" style="width:${Math.max(pct,l<=0?100:2)}%"></i></div></div>`;}).join("");
+  const recent=[...today()].reverse().slice(0,6).map(o=>`<tr><td class="num"><b>#${o.id}</b></td><td>${esc(o.who)}</td><td class="num">${o.slot}</td><td><span class="pill ${stClass(o.status)}">${stLabel(o.status)}</span></td><td class="num">${money(orderTotal(o))}</td></tr>`).join("");
+  return `<div class="tiles">
+      <div class="kpi"><small>${t("revenue")}</small><div class="num">${money(revenue)}</div></div>
+      <div class="kpi"><small>${t("orders")}</small><div class="num">${orders}</div></div>
+      <div class="kpi"><small>${t("avg")}</small><div class="num">${money(Math.round(revenue/Math.max(1,orders)))}</div></div>
+      <div class="kpi"><small>${t("uncollN")}</small><div class="num">${unc}</div></div>
+      <div class="kpi"><small>${t("soldoutN")}</small><div class="num">${soldOutN}</div></div></div>
+    <div class="two">
+      <section class="panel"><h3>${t("perDay")}</h3><svg viewBox="0 0 360 198" style="width:100%;height:auto" role="img" aria-label="${esc(t("perDay"))}"><line x1="0" y1="170" x2="360" y2="170" stroke="#dbe9e0"/>${bars}</svg></section>
+      <section class="panel"><h3>${t("top")}</h3>${top}</section></div>
+    <div class="two">
+      <section class="panel"><h3>${t("recent")}</h3><div class="tablewrap"><table><thead><tr><th>${t("thOrder")}</th><th>${t("thWho")}</th><th>${t("thSlot")}</th><th>${t("thStatus")}</th><th>${t("thTotal")}</th></tr></thead><tbody>${recent}</tbody></table></div></section>
+      <section class="panel"><h3>${t("stockT")}</h3>${stock}</section></div>`;
+}
+function adminMenu(){
+  const rows=S.menu.map(m=>`<tr class="${m.hidden?"dim":""}"><td><b>${esc(m.name[S.lang])}</b></td>
+    <td><input class="inp num" type="number" step="0.01" min="0.1" value="${(m.price/100).toFixed(2)}" data-act="price" data-id="${m.id}" aria-label="${esc(t("mPrice"))} ${esc(m.name[S.lang])}"></td>
+    <td><input class="inp num" type="number" step="1" min="${m.sold}" value="${m.stock}" data-act="stock" data-id="${m.id}" aria-label="${esc(t("mStock"))} ${esc(m.name[S.lang])}"></td>
+    <td class="num">${m.sold}</td>
+    <td><label class="sw"><input type="checkbox" data-act="show" data-id="${m.id}" ${m.hidden?"":"checked"} aria-label="${esc(t("mShown"))} ${esc(m.name[S.lang])}"><span></span></label></td></tr>`).join("");
+  const nd=S.newDish;
+  const als=["gluten","milk","egg"].map(a=>`<label class="chk inline"><input type="checkbox" data-act="ndal" data-a="${a}" ${nd.al.includes(a)?"checked":""}> ${t(a)}</label>`).join("");
+  return `<section class="panel"><h3>${t("aMenu")}</h3><div class="tablewrap"><table><thead><tr><th>${t("mDish")}</th><th>${t("mPrice")}</th><th>${t("mStock")}</th><th>${t("mSold")}</th><th>${t("mShown")}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="mut">${t("menuMgmtNote")}</p></section>
+    <section class="panel" style="margin-top:16px"><h3>${t("addDish")}</h3><div class="addrow">
+      <input class="inp wide" id="nd-name" placeholder="${esc(t("dishName"))}" value="${esc(nd.name)}" aria-label="${esc(t("dishName"))}">
+      <input class="inp num" id="nd-price" type="number" step="0.01" min="0.1" placeholder="${esc(t("mPrice"))}" value="${esc(nd.price)}" aria-label="${esc(t("mPrice"))}">
+      <input class="inp num" id="nd-stock" type="number" step="1" min="1" placeholder="${esc(t("mStock"))}" value="${esc(nd.stock)}" aria-label="${esc(t("mStock"))}">
+      <div class="als">${als}</div><button class="btn sm green" data-act="adddish">${t("add")}</button></div></section>`;
+}
+function adminStudents(){
+  const rows=[["Emma K.","7B",S.consent,S.wallet],...STUDENTS].map(([n,c,ok,bal])=>`<tr><td><b>${n}</b></td><td>${c}</td><td><span class="pill ${ok?"green":"amber"}">${ok?t("given"):t("pending")}</span></td><td class="num">${money(bal)}</td></tr>`).join("");
+  return `<section class="panel"><h3>${t("aStudents")} <button class="btn sm ghost" disabled>${t("importCsv")}</button></h3><div class="tablewrap"><table><thead><tr><th>${t("sName")}</th><th>${t("sClass")}</th><th>${t("sConsent")}</th><th>${t("sBalance")}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="mut">${t("importNote")}</p></section>`;
+}
+function adminRules(){
+  return `<div class="stack"><section class="panel"><h3>${t("cutoffT")}</h3><div class="limitrow"><label for="cutSel">${t("cutoffTxt")}</label><select id="cutSel" data-act="cutoff">${[30,45,60].map(v=>`<option value="${v}" ${S.cutoff===v?"selected":""}>${v} ${t("minutes")}</option>`).join("")}</select></div></section>
+    <section class="panel"><h3>${t("rulesCancel")}</h3><p class="mut" style="margin:0">${t("rulesCancelTxt")}</p></section>
+    <section class="panel"><h3>${t("rulesNoShow")}</h3><p class="mut" style="margin:0">${t("rulesNoShowTxt")}</p></section>
+    <section class="panel"><h3>${t("rulesLimit")}</h3><p class="mut" style="margin:0">${t("rulesLimitTxt")}</p></section></div>`;
+}
+function admin(){
+  const body={overview:adminOverview,menu:adminMenu,students:adminStudents,rules:adminRules}[S.adminTab]();
+  return `<div class="stack">${adminTabs()}${body}</div>`;
+}
+
+/* ---------- shell ---------- */
+function activeStep(){
+  if(S.view==="admin") return 5;
+  if(S.step==="pass"){ const o=myOrder(); if(o.status==="confirmed") return 3; if(o.status==="collected") return 5; return 4; }
+  return 1;
+}
+function render(){
+  document.documentElement.lang=HTML_LANG[S.lang];
+  document.getElementById("brand").innerHTML=cloche("#2fa866","#ffffff","#ffffff")+`<span class="bt">CANTEEN</span><small id="demoTag">${t("demo")}</small>`;
+  document.getElementById("tabs").innerHTML=["split","student","parent","kitchen","station","admin"].map(v=>`<button class="tab" data-act="view" data-v="${v}" aria-pressed="${S.view===v}">${t(v)}</button>`).join("");
+  document.getElementById("lang").innerHTML=LANGS.map(([l,label])=>`<button data-act="lang" data-l="${l}" aria-pressed="${S.lang===l}">${label}</button>`).join("");
+  const as=activeStep();
+  document.getElementById("guide").innerHTML=[1,2,3,4,5].map(n=>`<div class="${n===as?"on":""}"><b>${n}</b><span>${t("g"+n)}</span></div>`).join("");
+  document.getElementById("footNote").textContent=t("foot");
+  document.getElementById("resetBtn").textContent=t("reset");
+  document.getElementById("clockCtl").innerHTML=`${t("demoClock")}: <b class="num">${fm(S.clock)}</b> <button data-act="clk" data-d="-15" aria-label="−15">−15</button><button data-act="clk" data-d="15" aria-label="+15">+15</button>`;
+  const app=document.getElementById("app");
+  if(S.view==="split") app.innerHTML=`<div class="layout split"><div class="centered">${phone()}</div><div class="stack">${kitchen()}${station()}</div></div>`;
+  else if(S.view==="student") app.innerHTML=`<div class="centered">${phone()}</div>`;
+  else if(S.view==="parent") app.innerHTML=parent();
+  else if(S.view==="kitchen") app.innerHTML=kitchen();
+  else if(S.view==="station") app.innerHTML=station();
+  else app.innerHTML=admin();
+}
+
+function pinFor(){ let p; do{ p=String(Math.floor(100000+Math.random()*900000)); }while(S.orders.some(o=>o.pin===p)); return p; }
+function tokenFor(){ return "t"+Math.random().toString(36).slice(2)+Date.now().toString(36); }
+
+/* Scanning only releases the plating step. The food itself was prepared in advance. */
+function scanCode(code){
+  const o=S.orders.find(x=>x.pin===code||x.token===code);
+  if(!o) return {kind:"none"};
+  if(o.status==="collected") return {kind:"used",id:o.id};
+  if(o.status==="cancelled"||o.status==="uncollected") return {kind:"invalid",id:o.id};
+  if(o.status==="confirmed"){ o.status="plating"; o.scannedAt=Date.now(); if(o.live) addNote("plating",{id:o.id}); }
+  return {kind:"order",id:o.id};
+}
+function digit(d){
+  if(S.result){ S.result=null; S.pinInput=""; }
+  if(S.pinInput.length>=6) return;
+  S.pinInput+=d;
+  if(S.pinInput.length===6){ S.result=scanCode(S.pinInput); S.pinInput=""; }
+}
+function ensureOpenSlot(){ if(!slotOpen(S.slot)){ const s=SLOTS.find(slotOpen); if(s) S.slot=s; } }
+
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT") return;
+  if(S.view!=="station"&&S.view!=="split") return;
+  if(/^[0-9]$/.test(e.key)){ digit(e.key); render(); }
+  else if(e.key==="Backspace"){ S.pinInput=S.pinInput.slice(0,-1); render(); }
+});
+document.addEventListener("input",e=>{
+  const id=e.target.id;
+  if(id==="nd-name") S.newDish.name=e.target.value;
+  else if(id==="nd-price") S.newDish.price=e.target.value;
+  else if(id==="nd-stock") S.newDish.stock=e.target.value;
+});
+document.addEventListener("change",e=>{
+  const el=e.target, act=el.dataset&&el.dataset.act; if(!act) return;
+  if(act==="price"){ const v=Math.round(parseFloat(String(el.value).replace(",","."))*100); if(v>0) item(el.dataset.id).price=v; }
+  else if(act==="stock"){ const m=item(el.dataset.id), v=parseInt(el.value,10); if(v>0) m.stock=Math.max(v,m.sold); }
+  else if(act==="show"){ item(el.dataset.id).hidden=!el.checked; }
+  else if(act==="box"){ S.boxes[+el.dataset.i]=el.checked; }
+  else if(act==="limit"){ S.limit=+el.value; S.payErr=null; }
+  else if(act==="cutoff"){ S.cutoff=+el.value; ensureOpenSlot(); }
+  else if(act==="ndal"){ const a=el.dataset.a, al=S.newDish.al; if(el.checked&&!al.includes(a)) al.push(a); if(!el.checked) S.newDish.al=al.filter(x=>x!==a); }
+  else return;
+  render();
+});
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]"); if(!el) return;
+  if(el.tagName==="INPUT"||el.tagName==="SELECT"||el.tagName==="OPTION") return;
+  const act=el.dataset.act, id=el.dataset.id;
+  if(act==="lang") S.lang=el.dataset.l;
+  else if(act==="view") S.view=el.dataset.v;
+  else if(act==="ptab") S.ptab=el.dataset.tab;
+  else if(act==="atab") S.adminTab=el.dataset.tab;
+  else if(act==="add"){ const m=item(id); if((S.cart[id]||0)<left(m)) S.cart[id]=(S.cart[id]||0)+1; S.payErr=null; }
+  else if(act==="sub"){ S.cart[id]=Math.max(0,(S.cart[id]||0)-1); S.payErr=null; }
+  else if(act==="cart"){ S.step="cart"; S.payErr=null; ensureOpenSlot(); }
+  else if(act==="menu"){ S.step="menu"; }
+  else if(act==="notes"){ S.step="notes"; S.unread=0; }
+  else if(act==="slot"){ if(slotOpen(el.dataset.slot)) S.slot=el.dataset.slot; S.payErr=null; }
+  else if(act==="pay"){
+    if(S.paying||!cartCount()) return;
+    const total=cartTotal();
+    if(!slotOpen(S.slot)){ S.payErr="errSlot"; render(); return; }
+    if(S.wallet<total){ S.payErr="errFunds"; render(); return; }
+    if(S.spent+total>S.limit){ S.payErr="errLimit"; render(); return; }
+    S.payErr=null; S.paying=true; render();
+    setTimeout(()=>{
+      const items=Object.entries(S.cart).filter(([,q])=>q>0);
+      items.forEach(([i,q])=>{ item(i).sold+=q; });
+      const o={id:"A-"+S.nextNo++,who:"Emma K. · 7B",items,slot:S.slot,status:"confirmed",pin:pinFor(),token:tokenFor(),live:true,created:Date.now(),scannedAt:null,collectedAt:null};
+      S.orders.push(o); S.mine=o.id; S.cart={}; S.paying=false; S.step="pass";
+      S.wallet-=total; S.spent+=total; addLedger("order",-total,o.id); addNote("paid",{id:o.id,sum:total,slot:o.slot});
+      render();
+    },700);
+    return;
+  }
+  else if(act==="newOrder"){ S.step="menu"; }
+  else if(act==="cancel"){
+    const o=S.orders.find(x=>x.id===id);
+    if(o&&o.status==="confirmed"){
+      const total=orderTotal(o); o.status="cancelled";
+      o.items.forEach(([i,q])=>{ item(i).sold-=q; });
+      S.wallet+=total; S.spent=Math.max(0,S.spent-total); addLedger("refund",total,o.id); addNote("cancel",{id:o.id,sum:total});
+    }
+  }
+  else if(act==="uncollected"){
+    const o=S.orders.find(x=>x.id===id);
+    if(o&&o.status==="confirmed"){
+      o.status="uncollected";
+      if(o.live){ const total=orderTotal(o); S.wallet+=total; S.spent=Math.max(0,S.spent-total); addLedger("credit",total,o.id); addNote("uncollected",{id:o.id,sum:total}); }
+    }
+  }
+  else if(act==="adv"){ const o=S.orders.find(x=>x.id===id); if(o.status==="plating"){ o.status="ready"; if(o.live) addNote("ready",{id:o.id}); } }
+  else if(act==="collect"){ const o=S.orders.find(x=>x.id===id); if(o.status==="ready"){ o.status="collected"; o.collectedAt=Date.now(); if(o.live) addNote("done",{id:o.id}); } }
+  else if(act==="key"){ digit(el.dataset.k); }
+  else if(act==="clear"){ S.pinInput=""; S.result=null; }
+  else if(act==="bksp"){ S.pinInput=S.pinInput.slice(0,-1); S.result=null; }
+  else if(act==="scan"){
+    const o=myOrder()||S.orders.find(x=>x.status==="confirmed")||S.orders[0];
+    S.pinInput=""; S.result=scanCode(o.token);
+  }
+  else if(act==="take"){ const o=S.orders.find(x=>x.id===id); o.status="collected"; o.collectedAt=Date.now(); if(o.live) addNote("done",{id:o.id}); S.result={kind:"order",id:o.id,taken:true}; }
+  else if(act==="help"){ S.help=true; }
+  else if(act==="helpdone"){ S.help=false; }
+  else if(act==="consent"){ if(S.boxes.every(Boolean)){ S.consent=true; addNote("consent_on"); } }
+  else if(act==="revoke"){ S.consent=false; S.boxes=[false,false,false]; S.step="menu"; addNote("consent_off"); }
+  else if(act==="topup"){ const a=+el.dataset.a; S.wallet+=a; addLedger("topup",a); addNote("topup",{sum:a}); S.payErr=null; }
+  else if(act==="receipt"){ S.openReceipt=S.openReceipt===id?null:id; }
+  else if(act==="clk"){ S.clock=Math.min(720,Math.max(420,S.clock+(+el.dataset.d))); ensureOpenSlot(); }
+  else if(act==="adddish"){
+    const nd=S.newDish, price=Math.round(parseFloat(String(nd.price).replace(",","."))*100), stock=parseInt(nd.stock,10), name=nd.name.trim();
+    if(name&&price>0&&stock>0){
+      S.menu.push({id:"n"+Date.now(),name:{lt:name,en:name,ua:name},price,al:nd.al.slice(),stock,sold:0,bg:"#e6efe9",fg:"#2b4a3c"});
+      S.newDish={name:"",price:"",stock:"",al:[]};
+    }
+  }
+  else if(act==="reset"){ S=fresh(); }
+  render();
+});
+render();
+</script>
+</body>
+</html>
